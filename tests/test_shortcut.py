@@ -39,7 +39,9 @@ def test_shortcut_uses_runner_wine_and_user(tmp_path: Path, monkeypatch) -> None
     (prefix / "pfx").mkdir(parents=True)
     (prefix / "drive_c/users/steamuser").mkdir(parents=True)
     manifest = _manifest(tmp_path, prefix)
-    shortcut = create_shortcut(manifest, str(_wine(tmp_path)))
+    shortcut = create_shortcut(manifest, str(_wine(tmp_path)), home=tmp_path / "home")
+    assert shortcut.parent == tmp_path / "home"
+    assert shortcut.name == "LSPDFR (attach).desktop"
     text = shortcut.read_text()
     assert "Name=LSPDFR (attach)" in text
     assert "USER=steamuser" in text
@@ -56,4 +58,4 @@ def test_proton_prefix_requires_wine(tmp_path: Path, monkeypatch) -> None:
     (prefix / "pfx").mkdir(parents=True)
     manifest = _manifest(tmp_path, prefix)
     with pytest.raises(OperationError):
-        create_shortcut(manifest)
+        create_shortcut(manifest, home=tmp_path / "home")

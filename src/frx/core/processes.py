@@ -10,6 +10,7 @@ class RunningProcess:
     pid: int
     cmdline: str
     wineprefix: str | None = None
+    name: str = ""
 
 
 def _read_environ(pid: int) -> dict[str, str]:
@@ -73,7 +74,7 @@ def game_processes(game_dir: Path) -> list[RunningProcess]:
     Matching the basename avoids false positives from tools whose command line
     merely contains the game folder path.
     """
-    needles = {"gta5.exe", "ragepluginhook.exe", "playgtav.exe", "gtav_enhanced.exe"}
+    needles = {"gta5.exe", "gta5_be.exe", "ragepluginhook.exe", "playgtav.exe", "gtav_enhanced.exe"}
     current = os.getpid()
     found: list[RunningProcess] = []
     for entry in Path("/proc").iterdir():
@@ -86,6 +87,6 @@ def game_processes(game_dir: Path) -> list[RunningProcess]:
         for part in parts:
             name = Path(part).name.lower()
             if name in needles:
-                found.append(RunningProcess(pid=pid, cmdline=" ".join(parts)))
+                found.append(RunningProcess(pid=pid, cmdline=" ".join(parts), name=name))
                 break
     return found

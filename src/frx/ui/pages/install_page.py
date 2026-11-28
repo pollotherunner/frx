@@ -15,8 +15,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ...core.attach import attach_rph
 from ...core.doctor import inspect_inputs, overall_status
 from ...core.errors import OperationError
+from ...core.manifest import load_manifest
 from ...core.models import CheckResult, GameInfo, InstallReport, PackageInfo, PrefixInfo
 from ...core.payload import install_package
 from ...core.prereqs import build_plan, install_prerequisites
@@ -49,6 +51,7 @@ class InstallPage(Page):
 
         self._build_paths_card()
         self._build_actions()
+        self._build_play_card()
         self._build_checks_card()
         self._build_progress_card()
         self._build_success_card()
@@ -136,6 +139,32 @@ class InstallPage(Page):
         self.summary.setWordWrap(True)
         self.body.addWidget(self.summary)
 
+    def _build_play_card(self) -> None:
+        card = Card("Play")
+        note = QLabel(
+            "Launch GTA V through Heroic and enter story mode first. Then click "
+            "Attach RPH to inject RAGE Plugin Hook into the running game."
+        )
+        note.setObjectName("Muted")
+        note.setWordWrap(True)
+        self.attach_btn = button("Attach RPH", "primary")
+        self.shortcut_play_btn = button("Create shortcut in Home", "secondary")
+        self.attach_btn.clicked.connect(self._attach_rph)
+        self.shortcut_play_btn.clicked.connect(self._create_shortcut)
+        row = QHBoxLayout()
+        row.addWidget(self.attach_btn)
+        row.addWidget(self.shortcut_play_btn)
+        row.addStretch(1)
+        self.attach_status = QLabel(
+            "The game must be running, with BattlEye disabled in the Rockstar Launcher."
+        )
+        self.attach_status.setObjectName("Muted")
+        self.attach_status.setWordWrap(True)
+        card.layout.addWidget(note)
+        card.layout.addLayout(row)
+        card.layout.addWidget(self.attach_status)
+        self.body.addWidget(card)
+
     def _build_checks_card(self) -> None:
         card = Card("Diagnostics")
         self.checks_layout = QVBoxLayout()
@@ -169,7 +198,7 @@ class InstallPage(Page):
         self.success_text.setWordWrap(True)
         self.success_text.setObjectName("Muted")
         row = QHBoxLayout()
-        self.shortcut_btn = button("Create LSPDFR shortcut", "primary")
+        self.shortcut_btn = button("Create shortcut in Home", "primary")
         self.open_btn = button("Open game folder", "secondary")
         self.how_btn = button("How to play", "secondary")
         self.shortcut_btn.clicked.connect(self._create_shortcut)
@@ -467,14 +496,46 @@ class InstallPage(Page):
         QMessageBox.critical(self, "Failed", message[:3000])
         self.verify()
 
-    # ---------------------------------------------------------- success UI
-    def _create_shortcut(self) -> None:
-        if self.last_report is None:
+    # ---------------------------------------------------------- play / success
+    def _attach_rph(self) -> None:
+        self._persist()
+        game = self.game.value()
+        prefix = self.prefix.value()
+        if not game or not prefix:
+            QMessageBox.warning(self, "Attach RPH", "Fill in the GTA V folder and the prefix first.")
             return
         try:
-            shortcut = create_shortcut(
-                self.last_report.manifest, self.wine.value() or None
+            pid = attach_rph(Path(game), Path(prefix), self.wine.value() or None)
+        except OperationError as exc:
+            self.attach_status.setText(str(exc))
+            QMessageBox.warning(self, "Attach RPH", str(exc))
+            return
+        self.attach_status.setText(
+            f"RAGE Plugin Hook started (PID {pid}). Switch to GTA V; the game may "
+            "freeze for a few seconds while LSPDFR loads."
+        )
+        QMessageBox.information(
+            self,
+            "Attach RPH",
+            "RAGE Plugin Hook was started. Switch to GTA V. The game may freeze "
+            "for a few seconds while LSPDFR loads.",
+        )
+
+    def _create_shortcut(self) -> None:
+        game = self.game.value()
+        if not game:
+            QMessageBox.warning(self, "Shortcut", "Select the GTA V folder first.")
+            return
+        manifest = load_manifest(Path(game))
+        if manifest is None:
+            QMessageBox.warning(
+                self,
+                "Shortcut",
+                "No FRX installation was found for this game folder. Install LSPDFR first.",
             )
+            return
+        try:
+            shortcut = create_shortcut(manifest, self.wine.value() or None)
         except (OperationError, OSError) as exc:
             QMessageBox.critical(self, "Shortcut", str(exc))
             return
@@ -498,9 +559,9 @@ class InstallPage(Page):
         game = self.game.value()
         heroic = (
             "<b>Heroic / Epic</b><br>"
-            "Launch GTA V through Heroic, enter <b>story mode</b>, then run the "
-            "<b>LSPDFR (attach)</b> shortcut (or use <i>Run EXE on Prefix</i> with "
-            "<code>RAGEPluginHook.exe</code>). Do <b>not</b> use the shortcut to "
+            "Launch GTA V through Heroic, enter <b>story mode</b>, then click "
+            "<b>Attach RPH</b> in FRX or run the <b>LSPDFR (attach)</b> shortcut. "
+            "Do <b>not</b> use the shortcut to "
             "start the game: RPH would open the Rockstar Launcher without the Epic "
             "authentication and it may show <i>Buy now</i>."
         )

@@ -25,8 +25,8 @@ it does **not** create prefixes, install Proton/Wine, or manage your runner.
   - `startup.rphs`
   - `commandline.txt` (`-disableCustomLoadingScreen`, `-nobattleye`)
 - Backs up overwritten files and records a manifest with SHA-256 hashes.
-- Provides diagnostics (Doctor), a safe uninstaller, and a shortcut for
-  **GTA V + LSPDFR**.
+- Provides diagnostics (Doctor), a safe uninstaller, and an **LSPDFR (attach)**
+  shortcut in your home folder.
 
 ## What it does not do
 
@@ -102,11 +102,15 @@ not attach to a game running under GE-Proton. On Heroic the path is usually
 `RAGEPluginHook.exe` loads LSPDFR — not `GTA5.exe`. On Linux it must run in the
 same prefix as the game.
 
-- **Heroic / Epic**: launch GTA V through Heroic, enter **story mode**, then run
-  the **LSPDFR (attach)** shortcut (or *Run EXE on Prefix* with
-  `RAGEPluginHook.exe`). Do **not** use the shortcut to start the game: RPH would
-  open the Rockstar Launcher without Epic's auth arguments and it can show
-  **Buy now**.
+- **Heroic / Epic**: launch GTA V through Heroic, enter **story mode**, then
+  click **Attach RPH** in FRX or run the **LSPDFR (attach)** shortcut (or *Run EXE
+  on Prefix* with `RAGEPluginHook.exe`). Do **not** use the shortcut to start the
+  game: RPH would open the Rockstar Launcher without Epic's auth arguments and
+  it can show **Buy now**.
+
+The shortcut is created in your **home directory** as
+`~/LSPDFR (attach).desktop`, not in the applications menu. It requires your
+runner's Wine/Proton and the game already running.
 - **Steam**: paste the launch option below into GTA V properties:
   ```bash
   $(echo %command% | sed -r "s/proton waitforexitandrun .*/proton waitforexitandrun/") "$STEAM_COMPAT_INSTALL_PATH/RAGEPluginHook.exe"
@@ -142,7 +146,8 @@ the Rockstar Games Launcher can still start `GTA5_BE.exe` before the game.
 2. Open the Rockstar Games Launcher inside the same prefix.
 3. Go to **Settings > General** and uncheck **BattlEye**.
 4. Launch GTA V through Heroic and check that `GTA5_BE.exe` is not running.
-5. Enter story mode, then run the **LSPDFR (attach)** shortcut.
+5. Enter story mode, then click **Attach RPH** in FRX or run the
+   **LSPDFR (attach)** shortcut.
 
 ### Rockstar Launcher shows "Buy now" (Epic/Heroic)
 
@@ -152,10 +157,11 @@ show the game as not owned even though it is installed.
 
 1. Launch GTA V through Heroic.
 2. Enter **story mode**.
-3. Then run the **LSPDFR (attach)** shortcut.
+3. Then click **Attach RPH** in FRX or run the **LSPDFR (attach)** shortcut.
 
 The shortcut does not start GTA V; it attaches RAGE Plugin Hook to the running
-game using the same prefix and Wine/Proton.
+game using the same prefix and Wine/Proton. It is created in your home folder,
+not in the applications menu.
 
 ## Known limitations
 

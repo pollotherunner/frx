@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 from ..constants import ICON_PATH
@@ -29,8 +30,12 @@ def _quote(value: str) -> str:
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def create_shortcut(manifest: Manifest, wine_value: str | None = None) -> Path:
-    """Create an attach shortcut for RAGE Plugin Hook.
+def create_shortcut(
+    manifest: Manifest,
+    wine_value: str | None = None,
+    home: Path | None = None,
+) -> Path:
+    """Create an attach shortcut in the user's home directory.
 
     For Proton/Epic prefixes the shortcut must not be used to start GTA V:
     RPH would launch the Rockstar Launcher without the Epic auth arguments.
@@ -49,8 +54,8 @@ def create_shortcut(manifest: Manifest, wine_value: str | None = None) -> Path:
             "~/.config/heroic/tools/proton/GE-Proton-latest/files/bin/wine)."
         )
 
-    applications = _applications_dir()
-    applications.mkdir(parents=True, exist_ok=True)
+    home = Path(home).expanduser() if home is not None else Path.home()
+    home.mkdir(parents=True, exist_ok=True)
     icons = _icons_dir()
     icons.mkdir(parents=True, exist_ok=True)
     icon_target = icons / "frx.png"
@@ -83,9 +88,26 @@ def create_shortcut(manifest: Manifest, wine_value: str | None = None) -> Path:
             "",
         ]
     )
-    shortcut = applications / "frx-lspdfr.desktop"
+    shortcut = home / "LSPDFR (attach).desktop"
     shortcut.write_text(content, encoding="utf-8")
     shortcut.chmod(0o755)
+    try:
+        subprocess.run(
+            ["gio", "set", "-t", "string", str(shortcut), "metadata::trusted", "true"],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        pass
+
+    # Remove the old menu entry created by previous versions.
+    old = _applications_dir() / "frx-lspdfr.desktop"
+    try:
+        old.unlink()
+    except OSError:
+        pass
+
     manifest.shortcut = str(shortcut)
     save_manifest(manifest)
     return shortcut
