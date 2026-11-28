@@ -4,7 +4,7 @@ from pathlib import Path
 
 APP_NAME = "FRX"
 APP_DISPLAY_NAME = "FRX — LSPDFR Linux Installer"
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.1.1"
 APP_REPO = "https://github.com/pollotherunner/frx"
 
 GTA5_STEAM_APPID = "271590"

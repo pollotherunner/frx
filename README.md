@@ -17,7 +17,7 @@ Arch + KDE.
 ## Download
 
 [Latest release](https://github.com/pollotherunner/frx/releases/latest) —
-`FRX-0.1.0-x86_64.AppImage`.
+`FRX-0.1.1-x86_64.AppImage`.
 
 The AppImage bundles Python, PySide6, and winetricks. You still need:
 

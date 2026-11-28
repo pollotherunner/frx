@@ -24,6 +24,33 @@ from ..constants import LOGO_PATH
 from ..core.models import CheckResult
 
 
+def dialog_start(value: str, mode: str) -> tuple[Path, str | None]:
+    """Pick a valid starting directory and optional file for QFileDialog."""
+    raw = (value or "").strip()
+    if raw:
+        expanded = Path(raw).expanduser()
+        if mode == "dir":
+            if expanded.is_dir():
+                return expanded, None
+            if expanded.is_file():
+                return expanded.parent, None
+            if expanded.parent.is_dir():
+                return expanded.parent, None
+        else:
+            if expanded.is_file():
+                return expanded.parent, expanded.name
+            if expanded.is_dir():
+                return expanded, None
+            if expanded.parent.is_dir():
+                return expanded.parent, expanded.name
+    base = Path.home()
+    if mode != "dir":
+        downloads = base / "Downloads"
+        if downloads.is_dir():
+            base = downloads
+    return base, None
+
+
 class Page(QWidget):
     """Scrollable page with a comfortable content column."""
 
@@ -109,14 +136,25 @@ class PathField(QWidget):
         layout.addLayout(row)
 
     def _browse(self) -> None:
+        start_dir, start_file = dialog_start(self.edit.text(), self.mode)
+        dialog = QFileDialog(self, "Select folder" if self.mode == "dir" else "Select file")
+        dialog.setOption(QFileDialog.Option.DontUseNativeDialog, True)
+        dialog.setDirectory(str(start_dir))
+        dialog.setMinimumSize(920, 620)
         if self.mode == "dir":
-            selected = QFileDialog.getExistingDirectory(self, "Select folder", self.edit.text())
+            dialog.setFileMode(QFileDialog.FileMode.Directory)
+            dialog.setOption(QFileDialog.Option.ShowDirsOnly, True)
         else:
-            selected, _ = QFileDialog.getOpenFileName(
-                self, "Select file", self.edit.text(), self.file_filter
-            )
-        if selected:
-            self.edit.setText(selected)
+            dialog.setFileMode(QFileDialog.FileMode.ExistingFile)
+            filters = [part.strip() for part in self.file_filter.split(";;") if part.strip()]
+            if filters:
+                dialog.setNameFilters(filters)
+            if start_file:
+                dialog.selectFile(start_file)
+        dialog.raise_()
+        dialog.activateWindow()
+        if dialog.exec() and dialog.selectedFiles():
+            self.edit.setText(dialog.selectedFiles()[0])
 
     def value(self) -> str:
         return self.edit.text().strip()
