@@ -16,7 +16,7 @@ def test_write_configs_creates_and_merges(tmp_path: Path) -> None:
     ini = (game / "RagePluginHook.ini").read_text()
     assert "[Miscellaneous]" in ini
     assert "PluginTimeoutThreshold=60000" in ini
-    assert "LoadPlugin \"LSPD First Response.dll\"" in (game / "startup.rphs").read_text()
+    assert "LoadPlugin \"LSPD First Response.dll\" false" in (game / "startup.rphs").read_text()
     assert "-nobattleye" in commandline_flags(game)
     assert "-disableCustomLoadingScreen" in commandline_flags(game)
 
@@ -27,6 +27,20 @@ def test_write_configs_creates_and_merges(tmp_path: Path) -> None:
     commandline = (game / "commandline.txt").read_text()
     assert commandline.count("-nobattleye") == 1
     assert commandline.count("-disableCustomLoadingScreen") == 1
+
+
+def test_write_configs_migrates_old_startup_line(tmp_path: Path) -> None:
+    game = tmp_path / "game"
+    game.mkdir()
+    backup = tmp_path / "backup"
+    backup.mkdir()
+    (game / "startup.rphs").write_text('LoadPlugin "LSPD First Response.dll"\n')
+
+    write_configs(game, backup)
+
+    startup = (game / "startup.rphs").read_text()
+    assert startup.count("LSPD First Response.dll") == 1
+    assert 'LoadPlugin "LSPD First Response.dll" false' in startup
 
 
 def test_write_configs_preserves_existing_commandline(tmp_path: Path) -> None:

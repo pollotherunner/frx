@@ -13,7 +13,7 @@ RPH_INI_DEFAULTS = {
     "PluginTimeoutThreshold": "60000",
 }
 
-STARTUP_PLUGIN_LINE = 'LoadPlugin "LSPD First Response.dll"'
+STARTUP_PLUGIN_LINE = 'LoadPlugin "LSPD First Response.dll" false'
 COMMANDLINE_FLAGS = ("-disableCustomLoadingScreen", "-nobattleye")
 
 
@@ -106,6 +106,24 @@ def _ensure_line(text: str, line: str) -> str:
     return text + line + "\n"
 
 
+def _ensure_startup_plugin(text: str, line: str) -> str:
+    """Replace an existing LSPDFR LoadPlugin line, or append the new one."""
+    output: list[str] = []
+    found = False
+    for existing in text.splitlines():
+        stripped = existing.strip()
+        if stripped.startswith("LoadPlugin") and "LSPD First Response.dll" in existing:
+            if found:
+                continue
+            output.append(line)
+            found = True
+        else:
+            output.append(existing)
+    if not found:
+        output.append(line)
+    return "\n".join(output).rstrip("\n") + "\n"
+
+
 def _backup(path: Path, backup_root: Path, relative: str) -> Path | None:
     if not path.is_file():
         return None
@@ -143,7 +161,7 @@ def write_configs(
             text = _merge_ini(text, RPH_INI_DEFAULTS, overwrite=overwrite_rph_ini)
         elif name == "startup.rphs":
             text = before_bytes.decode("utf-8", "replace") if existed else ""
-            text = _ensure_line(text, STARTUP_PLUGIN_LINE)
+            text = _ensure_startup_plugin(text, STARTUP_PLUGIN_LINE)
         else:
             text = before_bytes.decode("utf-8", "replace") if existed else ""
             for flag in COMMANDLINE_FLAGS:
