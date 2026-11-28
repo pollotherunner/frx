@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# Build artifacts
+build/
+dist/
+*.AppImage
+*.AppDir/
+AppDir/
+
+# Local tooling
+vendor/winetricks
+.idea/
+.vscode/
+*.log
+
+# Build workspace
+.build/
