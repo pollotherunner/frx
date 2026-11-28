@@ -31,8 +31,9 @@ The AppImage bundles Python, PySide6, winetricks, **FRX ScannerFix**, and
 ## Features
 
 - Two-step light setup: the **LSPDFR Linux** logo, four path fields, Verify,
-  then the Install LSPDFR page. The background is a slow slideshow of LSPDFR
-  screenshots; the setup uses step dots and an uninstall gear.
+  then the Install LSPDFR page. The background slowly pans each LSPDFR
+  screenshot horizontally and crossfades between them; the setup uses step
+  dots and an uninstall gear.
 - Requires a **GE-Proton** wine binary. A non-GE binary blocks setup; a
   different GE-Proton version shows a non-blocking warning.
 - Verify opens installable prerequisites (.NET / VC++ / Windows mode) in a
