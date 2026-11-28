@@ -16,7 +16,7 @@ def check_attach_ready(game_dir: Path, prefix: Path, wine_value: str | None) -> 
     if not rph.is_file():
         raise OperationError("RAGEPluginHook.exe was not found in the game folder.")
 
-    processes = game_processes(game_dir)
+    processes = game_processes(game_dir, prefix)
     names = {process.name.lower() for process in processes if process.name}
     if "gta5_be.exe" in names:
         raise OperationError(

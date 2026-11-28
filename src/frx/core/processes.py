@@ -49,6 +49,12 @@ def _normalize(path: str) -> str:
         return path
 
 
+def executable_name(part: str) -> str:
+    """Basename for both Unix and Windows-style argv entries."""
+    part = part.strip().strip('"')
+    return part.replace("\\", "/").rsplit("/", 1)[-1].lower()
+
+
 def processes_for_prefix(prefix: Path) -> list[RunningProcess]:
     """Processes whose WINEPREFIX matches the selected prefix (read-only)."""
     target = _normalize(str(prefix))
@@ -68,14 +74,16 @@ def processes_for_prefix(prefix: Path) -> list[RunningProcess]:
     return found
 
 
-def game_processes(game_dir: Path) -> list[RunningProcess]:
+def game_processes(game_dir: Path, prefix: Path | None = None) -> list[RunningProcess]:
     """Processes whose executable basename is a GTA V/RPH game binary.
 
     Matching the basename avoids false positives from tools whose command line
-    merely contains the game folder path.
+    merely contains the game folder path. If ``prefix`` is given, only processes
+    running with that WINEPREFIX are considered.
     """
     needles = {"gta5.exe", "gta5_be.exe", "ragepluginhook.exe", "playgtav.exe", "gtav_enhanced.exe"}
     current = os.getpid()
+    target_prefix = _normalize(str(prefix)) if prefix is not None else None
     found: list[RunningProcess] = []
     for entry in Path("/proc").iterdir():
         if not entry.name.isdigit():
@@ -83,9 +91,14 @@ def game_processes(game_dir: Path) -> list[RunningProcess]:
         pid = int(entry.name)
         if pid == current:
             continue
+        if target_prefix is not None:
+            env = _read_environ(pid)
+            wineprefix = env.get("WINEPREFIX")
+            if not wineprefix or _normalize(wineprefix) != target_prefix:
+                continue
         parts = _read_cmdline_parts(pid)
         for part in parts:
-            name = Path(part).name.lower()
+            name = executable_name(part)
             if name in needles:
                 found.append(RunningProcess(pid=pid, cmdline=" ".join(parts), name=name))
                 break

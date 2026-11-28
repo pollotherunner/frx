@@ -205,7 +205,11 @@ def build_checks(
         else _warn("cabextract", "cabextract", "Not found. Required by .NET.")
     )
 
-    running = game_processes(game.path) if not game.error else []
+    running = (
+        game_processes(game.path, prefix.path if prefix.path else None)
+        if not game.error
+        else []
+    )
     checks.append(
         _warn("running", "Game running", "Close GTA V/RPH before installing.")
         if running
