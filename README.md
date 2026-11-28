@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="FRX installer" width="900">
+  <img src="docs/screenshot.png" alt="FRX installer" width="620">
 </p>
 
 <p align="center">
@@ -30,6 +30,13 @@ The AppImage bundles Python, PySide6, winetricks, **FRX ScannerFix**, and
 
 ## Features
 
+- Two-step light setup: the **LSPDFR Linux** logo, four path fields, Verify,
+  then the Install LSPDFR page. The background is a slow slideshow of LSPDFR
+  screenshots; the setup uses step dots and a maintenance gear.
+- Verify opens installable prerequisites (.NET / VC++ / Windows mode) in a
+  popup with an Install button and progress bar, and blocks on remaining
+  issues with a second popup. The background is blurred behind both.
+- Installer page with a centered **Install LSPDFR** button and progress bar.
 - Installs LSPDFR from the manual zip.
 - Bundles and installs **FRX ScannerFix** into `Plugins/LSPDFR/` (LSPDFR plugin
   + Harmony). The native scanner reuses one DirectSound device instead of

@@ -137,24 +137,25 @@ class PathField(QWidget):
 
     def _browse(self) -> None:
         start_dir, start_file = dialog_start(self.edit.text(), self.mode)
-        dialog = QFileDialog(self, "Select folder" if self.mode == "dir" else "Select file")
-        dialog.setOption(QFileDialog.Option.DontUseNativeDialog, True)
-        dialog.setDirectory(str(start_dir))
-        dialog.setMinimumSize(920, 620)
         if self.mode == "dir":
-            dialog.setFileMode(QFileDialog.FileMode.Directory)
-            dialog.setOption(QFileDialog.Option.ShowDirsOnly, True)
+            selected = QFileDialog.getExistingDirectory(
+                self,
+                "Select folder",
+                str(start_dir),
+                QFileDialog.Option.ShowDirsOnly
+                | QFileDialog.Option.DontUseNativeDialog,
+            )
         else:
-            dialog.setFileMode(QFileDialog.FileMode.ExistingFile)
-            filters = [part.strip() for part in self.file_filter.split(";;") if part.strip()]
-            if filters:
-                dialog.setNameFilters(filters)
-            if start_file:
-                dialog.selectFile(start_file)
-        dialog.raise_()
-        dialog.activateWindow()
-        if dialog.exec() and dialog.selectedFiles():
-            self.edit.setText(dialog.selectedFiles()[0])
+            start = str(start_dir / start_file) if start_file else str(start_dir)
+            selected, _ = QFileDialog.getOpenFileName(
+                self,
+                "Select file",
+                start,
+                self.file_filter,
+                options=QFileDialog.Option.DontUseNativeDialog,
+            )
+        if selected:
+            self.edit.setText(selected)
 
     def value(self) -> str:
         return self.edit.text().strip()

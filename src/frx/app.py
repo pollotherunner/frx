@@ -6,8 +6,8 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication
-from PySide6.QtGui import QFont, QFontDatabase
-from PySide6.QtWidgets import QApplication
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette
+from PySide6.QtWidgets import QApplication, QStyleFactory
 
 from .constants import APP_DISPLAY_NAME, APP_VERSION
 from .ui.main_window import MainWindow
@@ -28,7 +28,23 @@ def _make_app() -> QApplication:
     QCoreApplication.setApplicationName("frx")
     QCoreApplication.setApplicationVersion(APP_VERSION)
     app.setApplicationDisplayName(APP_DISPLAY_NAME)
+
+    app.setStyle(QStyleFactory.create("Fusion"))
+    palette = QPalette()
+    palette.setColor(QPalette.ColorRole.Window, QColor("#EEF3F8"))
+    palette.setColor(QPalette.ColorRole.WindowText, QColor("#1F2937"))
+    palette.setColor(QPalette.ColorRole.Base, QColor("#FFFFFF"))
+    palette.setColor(QPalette.ColorRole.AlternateBase, QColor("#F8FAFC"))
+    palette.setColor(QPalette.ColorRole.Text, QColor("#1F2937"))
+    palette.setColor(QPalette.ColorRole.Button, QColor("#FFFFFF"))
+    palette.setColor(QPalette.ColorRole.ButtonText, QColor("#334155"))
+    palette.setColor(QPalette.ColorRole.Highlight, QColor("#2563EB"))
+    palette.setColor(QPalette.ColorRole.HighlightedText, QColor("#FFFFFF"))
+    palette.setColor(QPalette.ColorRole.ToolTipBase, QColor("#FFFFFF"))
+    palette.setColor(QPalette.ColorRole.ToolTipText, QColor("#1F2937"))
+    app.setPalette(palette)
     app.setStyleSheet(QSS)
+
     font = QFont(_font_family(), 10)
     app.setFont(font)
     return app
@@ -61,7 +77,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--zip", help="LSPDFR Manual_Install zip")
     parser.add_argument("--wine", help="Wine/Proton binary")
     parser.add_argument("--smoke", help="render the window to a PNG and exit")
-    parser.add_argument("--page", choices=["install", "maintenance", "doctor", "about"], default="install", help="start page")
+    parser.add_argument(
+        "--page",
+        choices=["setup", "installer"],
+        default="setup",
+        help="start page",
+    )
     args = parser.parse_args(argv)
 
     if args.check:

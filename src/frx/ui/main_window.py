@@ -3,10 +3,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
-    QButtonGroup,
-    QFrame,
     QHBoxLayout,
-    QLabel,
     QMainWindow,
     QPushButton,
     QStackedWidget,
@@ -14,12 +11,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..constants import APP_DISPLAY_NAME, APP_VERSION, ICON_PATH
-from .pages.about_page import AboutPage
-from .pages.doctor_page import DoctorPage
-from .pages.install_page import InstallPage
-from .pages.maintenance_page import MaintenancePage
-from .widgets import LogoLabel
+from ..constants import APP_DISPLAY_NAME, ICON_PATH
+from .background import BackgroundWidget, StepDots
+from .dialogs import MaintenanceDialog
+from .pages.installer_page import InstallerPage
+from .pages.setup_page import SetupPage, SetupResult
+from .widgets import button
 
 
 class MainWindow(QMainWindow):
@@ -28,82 +25,104 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(APP_DISPLAY_NAME)
         if ICON_PATH.is_file():
             self.setWindowIcon(QIcon(str(ICON_PATH)))
-        self.resize(1280, 860)
-        self.setMinimumSize(1120, 740)
+        self.setFixedSize(720, 720)
 
-        root = QWidget()
-        layout = QHBoxLayout(root)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-        layout.addWidget(self._build_sidebar())
+        self.background = BackgroundWidget()
+        self.setCentralWidget(self.background)
+        root = QVBoxLayout(self.background)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
 
         self.pages = QStackedWidget()
-        self.install_page = InstallPage()
-        self.maintenance_page = MaintenancePage()
-        self.doctor_page = DoctorPage()
-        self.about_page = AboutPage()
-        for page in (
-            self.install_page,
-            self.maintenance_page,
-            self.doctor_page,
-            self.about_page,
-        ):
-            self.pages.addWidget(page)
-        layout.addWidget(self.pages, 1)
-        self.setCentralWidget(root)
+        self.pages.setStyleSheet("QStackedWidget { background: transparent; }")
+        self.setup = SetupPage()
+        self.installer = InstallerPage()
+        self.pages.addWidget(self.setup)
+        self.pages.addWidget(self.installer)
+        root.addWidget(self.pages, 1)
+        root.addWidget(self._build_bottom_bar())
 
-        self.nav_group.idClicked.connect(self.set_page_index)
-        self.nav_buttons[0].setChecked(True)
-        self.pages.setCurrentIndex(0)
+        self._setup_result: SetupResult | None = None
+        self.setup.ready.connect(self._on_setup_ready)
+        self.setup.changed.connect(self._update_nav)
+        self.installer.busy_changed.connect(self._update_nav)
+        self.pages.currentChanged.connect(lambda _index: self._update_nav())
+        self._update_nav()
 
-    def _build_sidebar(self) -> QFrame:
-        sidebar = QFrame()
-        sidebar.setObjectName("Sidebar")
-        sidebar.setFixedWidth(238)
-        layout = QVBoxLayout(sidebar)
-        layout.setContentsMargins(18, 22, 18, 18)
-        layout.setSpacing(10)
+    def _build_bottom_bar(self) -> QWidget:
+        bar = QWidget()
+        bar.setObjectName("BottomBar")
+        bar.setFixedHeight(58)
+        layout = QHBoxLayout(bar)
+        layout.setContentsMargins(24, 8, 18, 10)
+        layout.setSpacing(8)
 
-        logo = LogoLabel(195)
-        layout.addWidget(logo)
-        label = QLabel("LSPDFR INSTALLER")
-        label.setObjectName("SidebarHint")
-        layout.addWidget(label)
-        layout.addSpacing(18)
+        self.back_btn = button("Back", "secondary")
+        self.back_btn.setMinimumWidth(88)
+        self.back_btn.clicked.connect(self._go_back)
+        self.next_btn = button("Next", "primary")
+        self.next_btn.setMinimumWidth(88)
+        self.next_btn.clicked.connect(self._go_next)
+        self.dots = StepDots(2)
+        self.gear_btn = QPushButton("⚙")
+        self.gear_btn.setObjectName("Gear")
+        self.gear_btn.setFixedSize(34, 34)
+        self.gear_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.gear_btn.setToolTip("Uninstall / maintenance")
+        self.gear_btn.clicked.connect(self._open_maintenance)
 
-        self.nav_group = QButtonGroup(self)
-        self.nav_group.setExclusive(True)
-        self.nav_buttons: list[QPushButton] = []
-        for index, text in enumerate(("Install", "Maintenance", "Doctor", "About")):
-            nav = QPushButton(text)
-            nav.setObjectName("Nav")
-            nav.setCheckable(True)
-            nav.setCursor(Qt.PointingHandCursor)
-            self.nav_group.addButton(nav, index)
-            self.nav_buttons.append(nav)
-            layout.addWidget(nav)
-
+        layout.addWidget(self.back_btn)
         layout.addStretch(1)
+        layout.addWidget(self.dots)
+        layout.addStretch(1)
+        layout.addWidget(self.next_btn)
+        layout.addWidget(self.gear_btn)
+        return bar
 
-        footer = QLabel(f"FRX {APP_VERSION}")
-        footer.setObjectName("Tiny")
-        layout.addWidget(footer)
-        note = QLabel("Does not manage Proton/Wine.\nYou provide the paths.")
-        note.setObjectName("Tiny")
-        note.setWordWrap(True)
-        layout.addWidget(note)
-        return sidebar
+    def _update_nav(self) -> None:
+        index = self.pages.currentIndex()
+        self.dots.set_current(index)
+        self.back_btn.setEnabled(index == 1 and not self.installer.busy)
+        if index == 0:
+            self.next_btn.setVisible(True)
+            self.next_btn.setEnabled(self.setup.is_ready)
+        else:
+            self.next_btn.setEnabled(False)
+        self.gear_btn.setEnabled(not self.installer.busy)
 
-    def set_page_index(self, index: int) -> None:
-        if 0 <= index < self.pages.count():
-            self.pages.setCurrentIndex(index)
-            self.nav_buttons[index].setChecked(True)
+    def _on_setup_ready(self, result: SetupResult) -> None:
+        self._setup_result = result
+        self.installer.set_context(result)
+        self.pages.setCurrentIndex(1)
+        self._update_nav()
+
+    def _go_back(self) -> None:
+        if self.pages.currentIndex() == 1 and not self.installer.busy:
+            self.pages.setCurrentIndex(0)
+            self._update_nav()
+
+    def _go_next(self) -> None:
+        if self.pages.currentIndex() != 0:
+            return
+        result = self.setup.last_result or self._setup_result
+        if self.setup.is_ready and result is not None:
+            self._setup_result = result
+            self.installer.set_context(result)
+            self.pages.setCurrentIndex(1)
+            self._update_nav()
+
+    def _open_maintenance(self) -> None:
+        if self.installer.busy:
+            return
+        game_dir = self.setup.game.value()
+        dialog = MaintenanceDialog(self, game_dir)
+        dialog.exec()
 
     def set_page(self, name: str) -> None:
-        mapping = {
-            "install": 0,
-            "maintenance": 1,
-            "doctor": 2,
-            "about": 3,
-        }
-        self.set_page_index(mapping.get(name.lower(), 0))
+        if name in ("installer", "install") and self.setup.last_result is not None:
+            self._setup_result = self.setup.last_result
+            self.installer.set_context(self._setup_result)
+            self.pages.setCurrentIndex(1)
+        else:
+            self.pages.setCurrentIndex(0)
+        self._update_nav()

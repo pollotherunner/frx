@@ -68,6 +68,7 @@ ICON_PATH = ASSETS_DIR / "icon.png"
 # FRX's own LSPDFR plugin. It patches the native scanner playback so one
 # DirectSound device is reused instead of leaking one wine_dsound_mix thread
 # per scanner sound. Installed by payload.install_package().
+BACKGROUND_DIR = ASSETS_DIR / "background"
 SCANNERFIX_DIR = ASSETS_DIR / "scannerfix"
 SCANNERFIX_FILES = (
     ("ScannerFix.dll", "plugins/LSPDFR/ScannerFix.dll"),
