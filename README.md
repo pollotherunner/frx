@@ -133,6 +133,17 @@ Use **story mode only**. Do not enter GTA Online with mods.
 
 ## Troubleshooting
 
+### RPH says "Please disable BattlEye"
+
+`-nobattleye` in `commandline.txt` is not enough for the Epic/Rockstar version:
+the Rockstar Games Launcher can still start `GTA5_BE.exe` before the game.
+
+1. Close GTA V and RPH.
+2. Open the Rockstar Games Launcher inside the same prefix.
+3. Go to **Settings > General** and uncheck **BattlEye**.
+4. Launch GTA V through Heroic and check that `GTA5_BE.exe` is not running.
+5. Enter story mode, then run the **LSPDFR (attach)** shortcut.
+
 ### Rockstar Launcher shows "Buy now" (Epic/Heroic)
 
 Do **not** start RPH first. On an Epic/Heroic install, RPH would start the

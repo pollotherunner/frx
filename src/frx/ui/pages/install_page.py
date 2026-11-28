@@ -520,6 +520,9 @@ class InstallPage(Page):
             "<p><b>RAGEPluginHook.exe</b> loads LSPDFR — not GTA5.exe. On Linux it "
             "must run in the same prefix and with the same Wine/Proton as the game.</p>"
             f"<p>{heroic}</p><p>{steam}</p><p>{wine_text}</p>"
+            "<p><b>Epic/Heroic:</b> also disable <b>BattlEye</b> in "
+            "Rockstar Games Launcher > Settings > General. The -nobattleye "
+            "flag alone does not stop GTA5_BE.exe from starting.</p>"
             "<p><b>Important:</b> use story mode only. Do not enter GTA Online with mods.</p>"
         )
         box = QMessageBox(self)

@@ -224,7 +224,19 @@ def build_checks(
 
     flags = commandline_flags(game.path) if not game.error else set()
     if "-nobattleye" in flags:
-        checks.append(_ok("battleye", "BattlEye", "-nobattleye is present in commandline.txt."))
+        if game.platform in ("epic", "rockstar"):
+            checks.append(
+                _warn(
+                    "battleye",
+                    "BattlEye",
+                    "-nobattleye is in commandline.txt, but the Rockstar Games "
+                    "Launcher can still start GTA5_BE.exe. Disable BattlEye in "
+                    "Rockstar Games Launcher > Settings > General; otherwise RPH "
+                    "reports 'Please disable BattlEye'.",
+                )
+            )
+        else:
+            checks.append(_ok("battleye", "BattlEye", "-nobattleye is present in commandline.txt."))
     else:
         checks.append(
             _info("battleye", "BattlEye", "The installer will add -nobattleye to commandline.txt.")
