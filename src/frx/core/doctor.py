@@ -2,7 +2,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..constants import EXPECTED_GAME_BUILD, EXPECTED_PACKAGE_BUILD, EXPECTED_PACKAGE_VERSION
+from ..constants import (
+    EXPECTED_GAME_BUILD,
+    EXPECTED_PACKAGE_BUILD,
+    EXPECTED_PACKAGE_VERSION,
+    EXPECTED_PROTON_VERSION,
+)
 from .config import commandline_flags
 from .game import inspect_game
 from .manifest import load_manifest
@@ -10,6 +15,7 @@ from .models import CheckResult, GameInfo, PackageInfo, PrefixInfo
 from .payload import inspect_package
 from .prefix import resolve_prefix
 from .processes import game_processes, processes_for_prefix
+from .proton import inspect_proton
 from .wine import (
     find_cabextract,
     find_wine_bin,
@@ -191,6 +197,38 @@ def build_checks(
                 "This is a Proton prefix. Select the same Wine/Proton binary your "
                 "runner uses; system wine may not attach to the running game.",
             )
+        )
+
+    proton = inspect_proton(wine_value)
+    if not proton.is_ge:
+        detail = proton.error or (
+            f"{proton.version} is not a GE-Proton build."
+            if proton.version
+            else "Not a GE-Proton build."
+        )
+        checks.append(
+            _err(
+                "proton",
+                "Proton GE",
+                detail
+                + f" Select a GE-Proton wine binary; FRX was tested with "
+                f"{EXPECTED_PROTON_VERSION}.",
+            )
+        )
+    elif not proton.version or not proton.version.casefold().startswith(
+        EXPECTED_PROTON_VERSION.casefold()
+    ):
+        checks.append(
+            _warn(
+                "proton",
+                "Proton GE",
+                f"{proton.version or 'Unknown GE-Proton version'} detected — FRX "
+                f"was tested with {EXPECTED_PROTON_VERSION}.",
+            )
+        )
+    else:
+        checks.append(
+            _ok("proton", "Proton GE", f"{proton.version} — tested version.")
         )
 
     winetricks = find_winetricks()

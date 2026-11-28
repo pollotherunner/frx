@@ -64,10 +64,6 @@ class BackgroundWidget(QWidget):
         if self._fading and self._next != self._current:
             self._draw(painter, self._pixmaps[self._next], self._fade, rect)
 
-        # Keep the photo visible, but light enough for dark text and the logo.
-        painter.setOpacity(1.0)
-        painter.fillRect(rect, QColor(255, 255, 255, 100))
-
     def _draw(self, painter: QPainter, pixmap: QPixmap, opacity: float, rect) -> None:
         painter.setOpacity(opacity)
         scaled = pixmap.scaled(

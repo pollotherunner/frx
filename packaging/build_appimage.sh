@@ -48,7 +48,7 @@ cat > "$APPDIR/frx.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=FRX
-Comment=LSPDFR installer and maintenance tool for GTA V Legacy on Linux
+Comment=LSPDFR installer and uninstaller for GTA V Legacy on Linux
 Exec=frx
 Icon=frx
 Terminal=false

@@ -68,7 +68,7 @@ class MainWindow(QMainWindow):
         self.gear_btn.setObjectName("Gear")
         self.gear_btn.setFixedSize(34, 34)
         self.gear_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.gear_btn.setToolTip("Uninstall / maintenance")
+        self.gear_btn.setToolTip("Uninstall")
         self.gear_btn.clicked.connect(self._open_maintenance)
 
         layout.addWidget(self.back_btn)

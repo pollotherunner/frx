@@ -5,11 +5,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PySide6.QtCore import QSettings, Qt, Signal
-from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from ...core.doctor import inspect_inputs
 from ...core.models import CheckResult, GameInfo, PackageInfo, PrefixInfo
-from ..dialogs import IssuesDialog, PrereqDialog
+from ..dialogs import IssuesDialog, NoticeDialog, PrereqDialog
 from ..widgets import Card, LogoLabel, PathField, button
 
 
@@ -23,21 +23,44 @@ class SetupResult:
     wine: str | None
 
 
+_INSTALLABLE_KEYS = {"dotnet", "vcrun", "winver"}
+_BLOCKING_WARN_KEYS = {
+    "game",
+    "game_write",
+    "prefix",
+    "zip",
+    "wine",
+    "wine_required",
+    "running",
+    "prefix_procs",
+}
+
+
+def blocking_checks(
+    checks: list[CheckResult], include_installable: bool = False
+) -> list[CheckResult]:
+    """Only errors and blocking warnings; never okay/info rows.
+
+    Installable warnings are handled by PrereqDialog and do not block by
+    themselves. If an install attempt already ran, include any that are still
+    missing so the IssuesDialog can show them once.
+    """
+    blocking: list[CheckResult] = []
+    for check in checks:
+        if check.key in _INSTALLABLE_KEYS:
+            if include_installable and check.status in ("warn", "error"):
+                blocking.append(check)
+            continue
+        if check.status == "error" or (
+            check.status == "warn" and check.key in _BLOCKING_WARN_KEYS
+        ):
+            blocking.append(check)
+    return blocking
+
+
 class SetupPage(QWidget):
     ready = Signal(object)
     changed = Signal()
-
-    _INSTALLABLE_KEYS = {"dotnet", "vcrun", "winver"}
-    _BLOCKING_KEYS = {
-        "game",
-        "game_write",
-        "prefix",
-        "zip",
-        "wine",
-        "wine_required",
-        "running",
-        "prefix_procs",
-    }
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -105,11 +128,12 @@ class SetupPage(QWidget):
         self.verify_btn.clicked.connect(self.verify)
         body.addWidget(self.verify_btn, 0, Qt.AlignmentFlag.AlignHCenter)
 
-        self.status = QLabel("Fill in the four paths and click Verify.")
+        self.status = QLabel("")
         self.status.setObjectName("StatusPill")
         self.status.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         self.status.setWordWrap(True)
         self.status.setMaximumWidth(560)
+        self.status.setVisible(False)
         body.addWidget(self.status, 0, Qt.AlignmentFlag.AlignHCenter)
         body.addStretch(1)
 
@@ -149,6 +173,7 @@ class SetupPage(QWidget):
     # -------------------------------------------------------------- status
     def _set_status(self, text: str, tone: str = "") -> None:
         self.status.setText(text)
+        self.status.setVisible(bool(text))
         self.status.setProperty("tone", tone)
         self.status.style().unpolish(self.status)
         self.status.style().polish(self.status)
@@ -237,6 +262,14 @@ class SetupPage(QWidget):
             IssuesDialog(self.window(), blocking).exec()
             return False
 
+        proton_warnings = [
+            check
+            for check in checks
+            if check.key == "proton" and check.status == "warn"
+        ]
+        if proton_warnings:
+            NoticeDialog(self.window(), proton_warnings).exec()
+
         self._ready = True
         self.last_result = SetupResult(
             game=game,
@@ -289,12 +322,4 @@ class SetupPage(QWidget):
     def _blocking(
         self, checks: list[CheckResult], include_installable: bool = False
     ) -> list[CheckResult]:
-        blocking: list[CheckResult] = []
-        for check in checks:
-            if check.key in self._INSTALLABLE_KEYS:
-                if include_installable and check.status in ("warn", "error"):
-                    blocking.append(check)
-                continue
-            if check.status == "error" or check.key in self._BLOCKING_KEYS:
-                blocking.append(check)
-        return blocking
+        return blocking_checks(checks, include_installable)

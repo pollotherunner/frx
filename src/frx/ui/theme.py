@@ -123,13 +123,13 @@ QPushButton[variant="primary"]:hover {
     border-color: #1D4ED8;
 }
 QPushButton[variant="primary"]:disabled {
-    background: #BFDBFE;
-    color: #EFF6FF;
-    border-color: #BFDBFE;
+    background: #E2E8F0;
+    color: #475569;
+    border-color: #E2E8F0;
 }
 QPushButton[variant="secondary"] {
     background: #FFFFFF;
-    color: #334155;
+    color: #1F2937;
     border: 1px solid #D8E0EA;
 }
 QPushButton[variant="secondary"]:hover {
@@ -137,7 +137,7 @@ QPushButton[variant="secondary"]:hover {
     border-color: #CBD5E1;
 }
 QPushButton[variant="secondary"]:disabled {
-    color: #94A3B8;
+    color: #64748B;
     background: #F8FAFC;
     border-color: #E2E8F0;
 }
@@ -151,13 +151,13 @@ QPushButton[variant="danger"]:hover {
     border-color: #B91C1C;
 }
 QPushButton[variant="danger"]:disabled {
-    background: #FECACA;
-    color: #FEF2F2;
+    background: #FEE2E2;
+    color: #B91C1C;
     border-color: #FECACA;
 }
 QPushButton#Browse {
     background: #F8FAFC;
-    color: #334155;
+    color: #1F2937;
     border: 1px solid #D8E0EA;
     padding: 8px 13px;
 }
@@ -208,7 +208,7 @@ QCheckBox::indicator:hover {
     border-color: #94A3B8;
 }
 QCheckBox:disabled {
-    color: #94A3B8;
+    color: #64748B;
 }
 QCheckBox::indicator:disabled {
     background: #F1F5F9;
@@ -270,7 +270,7 @@ QMessageBox QLabel {
 }
 QMessageBox QPushButton {
     background: #FFFFFF;
-    color: #334155;
+    color: #1F2937;
     border: 1px solid #D8E0EA;
     border-radius: 8px;
     padding: 8px 14px;
@@ -326,7 +326,7 @@ QFileDialog QToolButton:hover {
 }
 QFileDialog QPushButton {
     background: #FFFFFF;
-    color: #334155;
+    color: #1F2937;
     border: 1px solid #D8E0EA;
     border-radius: 8px;
     padding: 8px 14px;

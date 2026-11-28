@@ -255,7 +255,8 @@ class IssuesDialog(BlurDialog):
         title.setStyleSheet("font-size: 21px;")
         layout.addWidget(title)
         subtitle = QLabel(
-            "Fix these items and click Verify again. This window does not change anything."
+            "Only the items that block the installation are listed. Fix them "
+            "and click Verify again; this window does not change anything."
         )
         subtitle.setObjectName("Muted")
         subtitle.setWordWrap(True)
@@ -283,6 +284,41 @@ class IssuesDialog(BlurDialog):
         layout.addLayout(row)
 
 
+class NoticeDialog(BlurDialog):
+    """Non-blocking warning popup; the user can continue."""
+
+    def __init__(self, parent: QWidget, notices: list[CheckResult]) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Warning")
+        self.setMinimumWidth(560)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(22, 20, 22, 18)
+        layout.setSpacing(12)
+
+        title = QLabel("Warning")
+        title.setObjectName("PageTitle")
+        title.setStyleSheet("font-size: 21px;")
+        layout.addWidget(title)
+        subtitle = QLabel(
+            "FRX was not tested with this version. You can continue, but keep "
+            "that in mind if something behaves differently."
+        )
+        subtitle.setObjectName("Muted")
+        subtitle.setWordWrap(True)
+        layout.addWidget(subtitle)
+
+        for notice in notices:
+            layout.addWidget(InfoRow(notice.title, notice.detail, notice.status))
+
+        row = QHBoxLayout()
+        row.addStretch(1)
+        continue_btn = button("Continue", "primary")
+        continue_btn.clicked.connect(self.accept)
+        row.addWidget(continue_btn)
+        layout.addLayout(row)
+
+
 class MaintenanceDialog(BlurDialog):
     """Uninstall options, opened by the gear button."""
 
@@ -292,7 +328,7 @@ class MaintenanceDialog(BlurDialog):
         self.manifest: Manifest | None = None
         self.plan: UninstallPlan | None = None
         self._busy = False
-        self.setWindowTitle("Maintenance")
+        self.setWindowTitle("Uninstall")
         self.setMinimumWidth(580)
         self.setMaximumHeight(680)
 
@@ -300,10 +336,17 @@ class MaintenanceDialog(BlurDialog):
         layout.setContentsMargins(22, 20, 22, 18)
         layout.setSpacing(12)
 
-        title = QLabel("Maintenance")
+        title = QLabel("Uninstall")
         title.setObjectName("PageTitle")
         title.setStyleSheet("font-size: 21px;")
         layout.addWidget(title)
+
+        subtitle = QLabel(
+            "Uninstall LSPDFR without deleting your plugins or settings."
+        )
+        subtitle.setObjectName("Muted")
+        subtitle.setWordWrap(True)
+        layout.addWidget(subtitle)
 
         self.info = QLabel("")
         self.info.setObjectName("Muted")

@@ -14,7 +14,7 @@ class AboutPage(Page):
         self.body.addWidget(
             page_header(
                 "About FRX",
-                "LSPDFR installer and maintenance tool for GTA V Legacy on Linux.",
+                "LSPDFR installer and uninstaller for GTA V Legacy on Linux.",
             )
         )
 

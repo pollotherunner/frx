@@ -61,6 +61,7 @@ class InstallerPage(QWidget):
 
         self.summary = QLabel("")
         self.summary.setObjectName("Muted")
+        self.summary.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         self.summary.setWordWrap(True)
         card.layout.addWidget(self.summary)
 
@@ -88,6 +89,7 @@ class InstallerPage(QWidget):
         success_layout.setSpacing(8)
         self.success_label = QLabel("")
         self.success_label.setObjectName("Muted")
+        self.success_label.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         self.success_label.setWordWrap(True)
         success_layout.addWidget(self.success_label)
         actions = QHBoxLayout()
@@ -96,6 +98,7 @@ class InstallerPage(QWidget):
         self.shortcut_btn = button("Create shortcut in Home", "secondary")
         self.attach_btn.clicked.connect(self._attach_rph)
         self.shortcut_btn.clicked.connect(self._create_shortcut)
+        actions.addStretch(1)
         actions.addWidget(self.attach_btn)
         actions.addWidget(self.shortcut_btn)
         actions.addStretch(1)

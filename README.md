@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <b>LSPDFR 0.4.9 (Build 9695) installer and maintenance tool for GTA V Legacy on Linux.</b>
+  <b>LSPDFR 0.4.9 (Build 9695) installer and uninstaller for GTA V Legacy on Linux.</b>
 </p>
 
 FRX uses the Wine/Proton prefix you already have. It does not install or manage
@@ -32,7 +32,9 @@ The AppImage bundles Python, PySide6, winetricks, **FRX ScannerFix**, and
 
 - Two-step light setup: the **LSPDFR Linux** logo, four path fields, Verify,
   then the Install LSPDFR page. The background is a slow slideshow of LSPDFR
-  screenshots; the setup uses step dots and a maintenance gear.
+  screenshots; the setup uses step dots and an uninstall gear.
+- Requires a **GE-Proton** wine binary. A non-GE binary blocks setup; a
+  different GE-Proton version shows a non-blocking warning.
 - Verify opens installable prerequisites (.NET / VC++ / Windows mode) in a
   popup with an Install button and progress bar, and blocks on remaining
   issues with a second popup. The background is blurred behind both.
@@ -57,8 +59,10 @@ The AppImage bundles Python, PySide6, winetricks, **FRX ScannerFix**, and
 | LSPDFR zip | `lspdfr_049_9695_Manual_Install.zip` |
 | Wine/Proton | `~/.config/heroic/tools/proton/GE-Proton-latest/files/bin/wine` |
 
-For a Proton prefix, point Wine/Proton to the same binary your runner uses.
-System wine may not attach to a game running under GE-Proton.
+Point Wine/Proton to the same **GE-Proton** binary your runner uses. FRX
+blocks a non-GE binary and warns (without blocking) on a GE-Proton version
+other than the tested one. System wine may not attach to a game running under
+GE-Proton.
 
 ## How to play
 
