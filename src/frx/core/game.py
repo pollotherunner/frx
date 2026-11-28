@@ -72,6 +72,15 @@ def inspect_game(game_dir: Path) -> GameInfo:
         info.error = "Could not find GTA5.exe or GTA5_Enhanced.exe in this folder."
         return info
 
+    if (game_dir / "EOSSDK-Win64-Shipping.dll").is_file() or (
+        game_dir / "Rockstar-Games-Epic.exe"
+    ).is_file():
+        info.platform = "epic"
+    elif (game_dir / "steam_api64.dll").is_file() or (game_dir / "steam_appid.txt").is_file():
+        info.platform = "steam"
+    elif (game_dir / "PlayGTAV.exe").is_file():
+        info.platform = "rockstar"
+
     info.writable = _is_writable_dir(game_dir)
     if not info.writable:
         info.warnings.append("The game folder is not writable.")

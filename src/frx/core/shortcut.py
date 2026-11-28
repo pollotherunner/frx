@@ -3,8 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..constants import ICON_PATH
+from .errors import OperationError
 from .manifest import save_manifest
 from .models import Manifest
+from .wine import find_wine_bin, is_proton_prefix
 
 
 def _applications_dir() -> Path:
@@ -27,7 +29,26 @@ def _quote(value: str) -> str:
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def create_shortcut(manifest: Manifest) -> Path:
+def create_shortcut(manifest: Manifest, wine_value: str | None = None) -> Path:
+    """Create an attach shortcut for RAGE Plugin Hook.
+
+    For Proton/Epic prefixes the shortcut must not be used to start GTA V:
+    RPH would launch the Rockstar Launcher without the Epic auth arguments.
+    The shortcut is meant to be run after the game is already in story mode.
+    """
+    prefix = Path(manifest.prefix_dir)
+    if wine_value and wine_value.strip():
+        wine_bin, wine_detail = find_wine_bin(wine_value)
+        if wine_bin is None:
+            raise OperationError(wine_detail or "Invalid Wine/Proton binary.")
+        manifest.wine_bin = str(wine_bin)
+    elif is_proton_prefix(prefix) and not manifest.wine_bin:
+        raise OperationError(
+            "This is a Proton prefix. Select the same Wine/Proton binary your "
+            "runner uses (on Heroic, usually "
+            "~/.config/heroic/tools/proton/GE-Proton-latest/files/bin/wine)."
+        )
+
     applications = _applications_dir()
     applications.mkdir(parents=True, exist_ok=True)
     icons = _icons_dir()
@@ -38,21 +59,22 @@ def create_shortcut(manifest: Manifest) -> Path:
 
     game_dir = Path(manifest.game_dir)
     rph = game_dir / "RAGEPluginHook.exe"
-    prefix = Path(manifest.prefix_dir)
+    env_parts = []
+    if (prefix / "drive_c/users/steamuser").is_dir():
+        env_parts.extend(["USER=steamuser", "LOGNAME=steamuser"])
+    env_parts.append(f"WINEPREFIX={_quote(str(prefix))}")
     if manifest.wine_bin:
-        command = (
-            f"env WINEPREFIX={_quote(str(prefix))} WINE={_quote(manifest.wine_bin)} "
-            f"{_quote(str(rph))}"
-        )
+        env_parts.append(f"WINE={_quote(manifest.wine_bin)}")
+        command = f"env {' '.join(env_parts)} {_quote(str(rph))}"
     else:
-        command = f"env WINEPREFIX={_quote(str(prefix))} wine {_quote(str(rph))}"
+        command = f"env {' '.join(env_parts)} wine {_quote(str(rph))}"
 
     content = "\n".join(
         [
             "[Desktop Entry]",
             "Type=Application",
-            "Name=GTA V + LSPDFR",
-            "Comment=Starts RAGE Plugin Hook in the selected prefix. Launch GTA V first and enter story mode.",
+            "Name=LSPDFR (attach)",
+            "Comment=Run only after GTA V is in story mode. It attaches RAGE Plugin Hook to the running game; it does not start GTA V on Epic/Heroic.",
             f"Exec={command}",
             f"Path={game_dir}",
             "Icon=frx",

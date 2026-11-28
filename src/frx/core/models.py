@@ -10,6 +10,7 @@ class GameInfo:
     path: Path
     exe: Path | None = None
     edition: str = "unknown"  # legacy | enhanced | unknown
+    platform: str = "unknown"  # epic | steam | rockstar | unknown
     version: tuple[int, int, int, int] | None = None
     build: int | None = None
     compatible: bool = False

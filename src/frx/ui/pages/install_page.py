@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...core.doctor import inspect_inputs, overall_status
+from ...core.errors import OperationError
 from ...core.models import CheckResult, GameInfo, InstallReport, PackageInfo, PrefixInfo
 from ...core.payload import install_package
 from ...core.prereqs import build_plan, install_prerequisites
@@ -80,13 +81,14 @@ class InstallPage(Page):
             placeholder="lspdfr_049_9695_Manual_Install.zip",
         )
         self.wine = PathField(
-            "Wine/Proton (optional)",
+            "Wine/Proton (required for Proton prefixes)",
             mode="file",
             file_filter="All files (*)",
-            placeholder="Leave empty to use wine from PATH",
+            placeholder="~/.config/heroic/tools/proton/GE-Proton-latest/files/bin/wine",
         )
         self.wine.set_tooltip(
-            "Use the same Wine/Proton as your runner. On Heroic this is usually "
+            "Use the same Wine/Proton as your runner. For a Proton prefix, system "
+            "wine may not attach to the running game. On Heroic: "
             "~/.config/heroic/tools/proton/GE-Proton-latest/files/bin/wine"
         )
 
@@ -167,7 +169,7 @@ class InstallPage(Page):
         self.success_text.setWordWrap(True)
         self.success_text.setObjectName("Muted")
         row = QHBoxLayout()
-        self.shortcut_btn = button("Create GTA V + LSPDFR shortcut", "primary")
+        self.shortcut_btn = button("Create LSPDFR shortcut", "primary")
         self.open_btn = button("Open game folder", "secondary")
         self.how_btn = button("How to play", "secondary")
         self.shortcut_btn.clicked.connect(self._create_shortcut)
@@ -249,16 +251,22 @@ class InstallPage(Page):
 
         status = overall_status(checks)
         if status == "error":
-            self.summary.setText("There are errors in the diagnostics. Fix the red items before installing.")
+            summary = "There are errors in the diagnostics. Fix the red items before installing."
         elif prefix_ok and not prefix.dotnet:
-            self.summary.setText(
+            summary = (
                 "The .NET Framework was not detected in the prefix. Use "
                 "'Install prerequisites' before playing."
             )
         elif status == "warn":
-            self.summary.setText("There are warnings, but you can continue.")
+            summary = "There are warnings, but you can continue."
         else:
-            self.summary.setText("Ready to install.")
+            summary = "Ready to install."
+        if game.platform == "epic":
+            summary += (
+                " Epic/Heroic: start GTA V through Heroic and enter story mode "
+                "before running the LSPDFR shortcut."
+            )
+        self.summary.setText(summary)
         return game_ok and package_ok
 
     def _clear_checks(self) -> None:
@@ -434,15 +442,19 @@ class InstallPage(Page):
                 f"(build {result.manifest.package_build or '?'}) installed in "
                 f"{result.manifest.game_dir}.\n"
                 f"{result.installed} files installed, {result.overwritten} overwritten, "
-                f"{result.kept} kept. Backup: {result.backup_dir}."
+                f"{result.kept} kept. Backup: {result.backup_dir}.\n"
+                "Epic/Heroic: open GTA V through Heroic, enter story mode, then "
+                "run the LSPDFR shortcut. The shortcut attaches RPH; it does not "
+                "start the game on Epic."
             )
             self.success_card.setVisible(True)
             self.verify()
             QMessageBox.information(
                 self,
                 "Installation complete",
-                "LSPDFR is installed. Create the 'GTA V + LSPDFR' shortcut and see "
-                "'How to play' to launch RAGE Plugin Hook.",
+                "LSPDFR is installed. Create the 'LSPDFR (attach)' shortcut. "
+                "On Epic/Heroic, launch GTA V through Heroic first, enter story "
+                "mode, then run the shortcut. See 'How to play'.",
             )
 
     def _on_task_failed(self, message: str, trace: str) -> None:
@@ -460,16 +472,20 @@ class InstallPage(Page):
         if self.last_report is None:
             return
         try:
-            shortcut = create_shortcut(self.last_report.manifest)
-        except OSError as exc:
-            QMessageBox.critical(self, "Shortcut", f"Could not create the shortcut: {exc}")
+            shortcut = create_shortcut(
+                self.last_report.manifest, self.wine.value() or None
+            )
+        except (OperationError, OSError) as exc:
+            QMessageBox.critical(self, "Shortcut", str(exc))
             return
         QMessageBox.information(
             self,
             "Shortcut created",
             f"Created the shortcut at:\n{shortcut}\n\n"
-            "Launch GTA V through your runner, enter story mode, then click the "
-            "'GTA V + LSPDFR' shortcut. You do not need to open FRX to play.",
+            "Launch GTA V through your runner, enter story mode, then run the "
+            "'LSPDFR (attach)' shortcut. It does not start GTA V on Epic/Heroic; "
+            "it only attaches RAGE Plugin Hook to the running game. You do not "
+            "need to open FRX to play.",
         )
 
     def _open_game_folder(self) -> None:
@@ -481,10 +497,12 @@ class InstallPage(Page):
         prefix = self.prefix.value()
         game = self.game.value()
         heroic = (
-            "<b>Heroic</b><br>"
+            "<b>Heroic / Epic</b><br>"
             "Launch GTA V through Heroic, enter <b>story mode</b>, then run the "
-            "<b>GTA V + LSPDFR</b> shortcut (or use <i>Run EXE on Prefix</i> with "
-            "<code>RAGEPluginHook.exe</code>)."
+            "<b>LSPDFR (attach)</b> shortcut (or use <i>Run EXE on Prefix</i> with "
+            "<code>RAGEPluginHook.exe</code>). Do <b>not</b> use the shortcut to "
+            "start the game: RPH would open the Rockstar Launcher without the Epic "
+            "authentication and it may show <i>Buy now</i>."
         )
         steam = (
             "<b>Steam</b><br>"
@@ -500,7 +518,7 @@ class InstallPage(Page):
         )
         text = (
             "<p><b>RAGEPluginHook.exe</b> loads LSPDFR — not GTA5.exe. On Linux it "
-            "must run in the same prefix as the game.</p>"
+            "must run in the same prefix and with the same Wine/Proton as the game.</p>"
             f"<p>{heroic}</p><p>{steam}</p><p>{wine_text}</p>"
             "<p><b>Important:</b> use story mode only. Do not enter GTA Online with mods.</p>"
         )

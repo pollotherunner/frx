@@ -90,18 +90,23 @@ FRX asks for four paths:
 | GTA V folder | `/mnt/ssd/Games Binaries/GTAV` |
 | Prefix | `/mnt/ssd/Games Heroic/Heroic` (or the `pfx` folder) |
 | LSPDFR zip | `lspdfr_049_9695_Manual_Install.zip` |
-| Wine/Proton (optional) | `~/.config/heroic/tools/proton/GE-Proton-latest/files/bin/wine` |
+| Wine/Proton (required for Proton) | `~/.config/heroic/tools/proton/GE-Proton-latest/files/bin/wine` |
 
-If the Wine field is empty, FRX uses `wine` from `PATH`. For a Proton prefix,
-point it to the same Wine/Proton your runner uses.
+For a Proton prefix, point the Wine field to the **same Wine/Proton your runner
+uses**. If it is empty, FRX falls back to `wine` from `PATH`, but system wine may
+not attach to a game running under GE-Proton. On Heroic the path is usually
+`~/.config/heroic/tools/proton/GE-Proton-latest/files/bin/wine`.
 
 ## How to play
 
 `RAGEPluginHook.exe` loads LSPDFR — not `GTA5.exe`. On Linux it must run in the
 same prefix as the game.
 
-- **Heroic**: launch GTA V, enter **story mode**, then run the
-  **GTA V + LSPDFR** shortcut (or *Run EXE on Prefix* with `RAGEPluginHook.exe`).
+- **Heroic / Epic**: launch GTA V through Heroic, enter **story mode**, then run
+  the **LSPDFR (attach)** shortcut (or *Run EXE on Prefix* with
+  `RAGEPluginHook.exe`). Do **not** use the shortcut to start the game: RPH would
+  open the Rockstar Launcher without Epic's auth arguments and it can show
+  **Buy now**.
 - **Steam**: paste the launch option below into GTA V properties:
   ```bash
   $(echo %command% | sed -r "s/proton waitforexitandrun .*/proton waitforexitandrun/") "$STEAM_COMPAT_INSTALL_PATH/RAGEPluginHook.exe"
@@ -125,6 +130,21 @@ Use **story mode only**. Do not enter GTA Online with mods.
   `~/.local/share/frx/trash/`.
 - The uninstaller **never** touches the prefix, .NET, VC++, Proton/Wine, or the
   runner.
+
+## Troubleshooting
+
+### Rockstar Launcher shows "Buy now" (Epic/Heroic)
+
+Do **not** start RPH first. On an Epic/Heroic install, RPH would start the
+Rockstar Launcher without Epic's authentication arguments, so the launcher can
+show the game as not owned even though it is installed.
+
+1. Launch GTA V through Heroic.
+2. Enter **story mode**.
+3. Then run the **LSPDFR (attach)** shortcut.
+
+The shortcut does not start GTA V; it attaches RAGE Plugin Hook to the running
+game using the same prefix and Wine/Proton.
 
 ## Known limitations
 

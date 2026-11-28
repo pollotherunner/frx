@@ -89,6 +89,28 @@ def build_checks(
             if game.writable
             else _err("game_write", "Game folder", "No write permission.")
         )
+        if game.platform == "epic":
+            checks.append(
+                _warn(
+                    "platform",
+                    "Platform: Epic/Heroic",
+                    "Launch GTA V through Heroic and enter story mode first. The "
+                    "LSPDFR shortcut only attaches to a running game; starting RPH "
+                    "directly makes the Rockstar Launcher miss the Epic entitlement.",
+                )
+            )
+        elif game.platform == "steam":
+            checks.append(
+                _ok(
+                    "platform",
+                    "Platform: Steam",
+                    "Steam provides the entitlement. The launch option can start RPH directly.",
+                )
+            )
+        elif game.platform == "rockstar":
+            checks.append(
+                _info("platform", "Platform: Rockstar", "Launch the game through the Rockstar Launcher.")
+            )
 
     if prefix.error:
         checks.append(_err("prefix", "Prefix", prefix.error))
@@ -160,6 +182,16 @@ def build_checks(
             hint = system_wine_hint(prefix.path)
             if hint:
                 checks.append(_info("wine_hint", "Wine hint", hint))
+
+    if prefix.path and is_proton_prefix(prefix.path) and not (wine_value and wine_value.strip()):
+        checks.append(
+            _warn(
+                "wine_required",
+                "Wine/Proton required",
+                "This is a Proton prefix. Select the same Wine/Proton binary your "
+                "runner uses; system wine may not attach to the running game.",
+            )
+        )
 
     winetricks = find_winetricks()
     checks.append(

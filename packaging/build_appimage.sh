@@ -64,6 +64,10 @@ if [ ! -x "$TOOL" ]; then
 fi
 
 echo "==> building AppImage"
-ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" "$APPDIR" "$DIST/FRX-x86_64.AppImage"
-chmod +x "$DIST/FRX-x86_64.AppImage"
-echo "==> done: $DIST/FRX-x86_64.AppImage"
+OUTPUT="$DIST/FRX-x86_64.AppImage"
+TEMP_OUTPUT="$DIST/FRX-x86_64.AppImage.new"
+rm -f "$TEMP_OUTPUT"
+ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" "$APPDIR" "$TEMP_OUTPUT"
+chmod +x "$TEMP_OUTPUT"
+mv -f "$TEMP_OUTPUT" "$OUTPUT"
+echo "==> done: $OUTPUT"
