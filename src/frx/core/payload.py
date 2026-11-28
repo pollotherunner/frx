@@ -9,8 +9,10 @@ from pathlib import Path
 from typing import Callable
 
 from ..constants import (
+    ASSETS_DIR,
     PACKAGE_REQUIRED_FILES,
     RPH_FILES,
+    SCANNERFIX_FILES,
     USER_CONFIG_PATHS,
     USER_DATA_PREFIXES,
 )
@@ -158,15 +160,17 @@ def _resolve_target(root: Path, relative: str) -> Path:
 
 
 def _is_user_data(relative: str) -> bool:
-    normalized = relative.replace("\\", "/")
-    if normalized in USER_CONFIG_PATHS:
+    # The real game folder is "Plugins", while the zips use "plugins"; compare
+    # case-insensitively so user plugins in Plugins/LSPDFR are never removed.
+    normalized = relative.replace("\\", "/").casefold()
+    if normalized in {path.casefold() for path in USER_CONFIG_PATHS}:
         return True
-    return any(normalized.startswith(prefix) for prefix in USER_DATA_PREFIXES)
+    return any(normalized.startswith(prefix.casefold()) for prefix in USER_DATA_PREFIXES)
 
 
 def _is_rph_file(relative: str) -> bool:
-    normalized = relative.replace("\\", "/")
-    if normalized in RPH_FILES:
+    normalized = relative.replace("\\", "/").casefold()
+    if normalized in {name.casefold() for name in RPH_FILES}:
         return True
     return normalized.startswith("licenses/")
 
@@ -176,6 +180,46 @@ def _backup_target(target: Path, backup_root: Path, relative: str) -> str:
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(target, destination)
     return str(destination.relative_to(backup_root))
+
+
+def _install_bundled_scannerfix(
+    game_dir: Path,
+    backup_dir: Path,
+    installed: list[FileRecord],
+    progress: ProgressCallback | None = None,
+    progress_start: int = 0,
+    progress_total: int = 0,
+) -> None:
+    """Install FRX ScannerFix into Plugins/LSPDFR.
+
+    ScannerFix is an LSPDFR plugin (not an RPH plugin): LSPDFR loads it from
+    Plugins/LSPDFR in its own AppDomain when the player goes on duty, which is
+    what lets Harmony patch the scanner playback method. The install is part
+    of the normal LSPDFR install, so users do not need a second package.
+    """
+    assets = ASSETS_DIR / "scannerfix"
+    for index, (source_name, relative) in enumerate(SCANNERFIX_FILES, start=1):
+        source = assets / source_name
+        if not source.is_file():
+            raise ValidationError(
+                f"Bundled scanner fix file is missing from the app: {source_name}"
+            )
+        target = _resolve_target(game_dir, relative)
+        if progress:
+            progress(progress_start + index, progress_total, str(target.relative_to(game_dir)))
+        action = "overwritten" if target.exists() else "created"
+        backup = _backup_target(target, backup_dir, relative) if action == "overwritten" else None
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+        installed.append(
+            FileRecord(
+                path=str(target.relative_to(game_dir)),
+                size=target.stat().st_size,
+                sha256=sha256_file(target),
+                action=action,
+                backup=backup,
+            )
+        )
 
 
 def install_package(
@@ -207,7 +251,7 @@ def install_package(
     try:
         with zipfile.ZipFile(package_info.path) as archive:
             members = [item for item in archive.infolist() if not item.is_dir()]
-            total = len(members)
+            total = len(members) + len(SCANNERFIX_FILES)
             for index, item in enumerate(members, start=1):
                 rel = _safe_relative(item.filename)
                 if rel is None:
@@ -236,6 +280,15 @@ def install_package(
                 )
                 installed.append(record)
 
+        _install_bundled_scannerfix(
+            game_dir,
+            backup_dir,
+            installed,
+            progress,
+            len(members),
+            total,
+        )
+
         configs = write_configs(
             game_dir,
             backup_dir,
@@ -258,6 +311,7 @@ def install_package(
         manifest_store.save_manifest(manifest)
         overwritten = sum(1 for record in installed if record.action == "overwritten")
         if log:
+            log("Installed bundled ScannerFix into Plugins/LSPDFR.")
             log(
                 f"Installed {len(installed)} files "
                 f"({overwritten} overwritten, {kept} kept)."

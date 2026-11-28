@@ -33,6 +33,9 @@ class AboutPage(Page):
             "<b>GTA V Legacy</b> and prepares the Wine/Proton prefix with "
             "<b>.NET Framework</b>, <b>VC++ 2010</b>, and the RAGE Plugin Hook "
             "configuration.</p>"
+            "<p>It also bundles and installs <b>FRX ScannerFix</b>, an LSPDFR "
+            "plugin that makes the native scanner reuse one DirectSound device "
+            "instead of leaking a Wine audio thread per sound.</p>"
             "<p>It does <b>not</b> manage Proton/Wine, create prefixes, install "
             "GTA V, or touch Heroic, Steam, or Lutris. You provide the paths and "
             "the Wine/Proton you already use.</p>"
@@ -51,8 +54,9 @@ class AboutPage(Page):
             f"Repository: <a href=\"{APP_REPO}\">{APP_REPO}</a></p>"
             "<p><b>Disclaimer:</b> not affiliated with Rockstar Games, Take-Two, "
             "G17 Media, or LCPDFR.com. FRX does not distribute LSPDFR, RAGE Plugin "
-            "Hook, or any game files. Download the manual zip from the official "
-            "LCPDFR.com page.</p>"
+            "Hook, or any game files. FRX bundles its own ScannerFix plugin and "
+            "Harmony (MIT). Download the manual zip from the official LCPDFR.com "
+            "page.</p>"
             "<p>Use it in <b>story mode</b> only. Do not enter GTA Online with mods.</p>"
         )
         info.setWordWrap(True)

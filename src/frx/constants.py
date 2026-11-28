@@ -4,7 +4,7 @@ from pathlib import Path
 
 APP_NAME = "FRX"
 APP_DISPLAY_NAME = "FRX — LSPDFR Linux Installer"
-APP_VERSION = "0.1.2"
+APP_VERSION = "0.1.3"
 APP_REPO = "https://github.com/pollotherunner/frx"
 
 GTA5_STEAM_APPID = "271590"
@@ -64,5 +64,15 @@ USER_DATA_PREFIXES = (
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 LOGO_PATH = ASSETS_DIR / "logo_frx.png"
 ICON_PATH = ASSETS_DIR / "icon.png"
+
+# FRX's own LSPDFR plugin. It patches the native scanner playback so one
+# DirectSound device is reused instead of leaking one wine_dsound_mix thread
+# per scanner sound. Installed by payload.install_package().
+SCANNERFIX_DIR = ASSETS_DIR / "scannerfix"
+SCANNERFIX_FILES = (
+    ("ScannerFix.dll", "plugins/LSPDFR/ScannerFix.dll"),
+    ("ScannerFix.pdb", "plugins/LSPDFR/ScannerFix.pdb"),
+    ("0Harmony.dll", "plugins/LSPDFR/0Harmony.dll"),
+)
 
 WINETRICKS_VERBS_DOTNET = ("dotnet472", "dotnet48")

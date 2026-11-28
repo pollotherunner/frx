@@ -36,9 +36,12 @@ def test_inspect_install_and_uninstall(tmp_path: Path, monkeypatch) -> None:
     prefix = tmp_path / "prefix"
     prefix.mkdir()
     report = install_package(game, package, prefix, "wine")
-    assert report.installed == 6
+    assert report.installed == 9
     assert (game / "RAGEPluginHook.exe").read_bytes() == b"rph"
     assert (game / "plugins/LSPD First Response.dll").read_bytes() == b"lspdfr"
+    assert (game / "plugins/LSPDFR/ScannerFix.dll").is_file()
+    assert (game / "plugins/LSPDFR/ScannerFix.pdb").is_file()
+    assert (game / "plugins/LSPDFR/0Harmony.dll").is_file()
     assert (game / "RagePluginHook.ini").is_file()
     assert (game / "startup.rphs").is_file()
     assert (game / "commandline.txt").is_file()
@@ -46,7 +49,7 @@ def test_inspect_install_and_uninstall(tmp_path: Path, monkeypatch) -> None:
 
     manifest = load_manifest(game)
     assert manifest is not None
-    assert len(manifest.files) == 6
+    assert len(manifest.files) == 9
 
     plan = plan_uninstall(manifest, keep_user_data=True, remove_rph=False)
     kinds = {entry.path: entry.kind for entry in plan.entries}
@@ -54,11 +57,15 @@ def test_inspect_install_and_uninstall(tmp_path: Path, monkeypatch) -> None:
     assert kinds["lspdfr/lspdfr.ini"] == "keep"
     assert kinds["lspdfr/data/agency.xml"] == "remove"
     assert kinds["plugins/LSPD First Response.dll"] == "remove"
+    assert kinds["plugins/LSPDFR/ScannerFix.dll"] == "keep"
+    assert kinds["plugins/LSPDFR/0Harmony.dll"] == "keep"
 
     result = apply_uninstall(manifest, plan)
     assert result.removed >= 2
     assert (game / "RAGEPluginHook.exe").is_file()
     assert (game / "lspdfr/lspdfr.ini").is_file()
+    assert (game / "plugins/LSPDFR/ScannerFix.dll").is_file()
+    assert (game / "plugins/LSPDFR/0Harmony.dll").is_file()
     assert not (game / "plugins/LSPD First Response.dll").exists()
     assert not (game / "lspdfr/data/agency.xml").exists()
     assert not (game / "lspdfr/.frx-manifest.json").exists()
@@ -68,6 +75,14 @@ def test_inspect_install_and_uninstall(tmp_path: Path, monkeypatch) -> None:
 
     # Trash keeps the removed files.
     assert any(result.trash_dir.rglob("LSPD First Response.dll"))
+
+
+def test_user_data_matching_is_case_insensitive() -> None:
+    from frx.core.payload import _is_user_data
+
+    assert _is_user_data("Plugins/LSPDFR/ScannerFix.dll")
+    assert _is_user_data("lspdfr/keys.ini")
+    assert not _is_user_data("plugins/LSPD First Response.dll")
 
 
 def test_zip_traversal_is_rejected(tmp_path: Path) -> None:

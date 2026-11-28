@@ -17,9 +17,10 @@ Arch + KDE.
 ## Download
 
 [Latest release](https://github.com/pollotherunner/frx/releases/latest) —
-`FRX-0.1.2-x86_64.AppImage`.
+`FRX-0.1.3-x86_64.AppImage`.
 
-The AppImage bundles Python, PySide6, and winetricks. You still need:
+The AppImage bundles Python, PySide6, winetricks, **FRX ScannerFix**, and
+**Harmony**. You still need:
 
 - **GTA V Legacy** build **3889**
 - An existing Wine/Proton prefix (launch GTA V once first)
@@ -30,6 +31,9 @@ The AppImage bundles Python, PySide6, and winetricks. You still need:
 ## Features
 
 - Installs LSPDFR from the manual zip.
+- Bundles and installs **FRX ScannerFix** into `Plugins/LSPDFR/` (LSPDFR plugin
+  + Harmony). The native scanner reuses one DirectSound device instead of
+  leaking one `wine_dsound_mix` thread per scanner sound.
 - Installs **.NET Framework 4.7.2** (fallback 4.8), **VC++ 2010**, and resets
   the prefix to Windows 10.
 - Writes `RagePluginHook.ini`, `startup.rphs`, and `commandline.txt`
