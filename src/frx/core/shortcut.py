@@ -64,8 +64,7 @@ def create_shortcut(manifest: Manifest, wine_value: str | None = None) -> Path:
         env_parts.extend(["USER=steamuser", "LOGNAME=steamuser"])
     env_parts.append(f"WINEPREFIX={_quote(str(prefix))}")
     if manifest.wine_bin:
-        env_parts.append(f"WINE={_quote(manifest.wine_bin)}")
-        command = f"env {' '.join(env_parts)} {_quote(str(rph))}"
+        command = f"env {' '.join(env_parts)} {_quote(manifest.wine_bin)} {_quote(str(rph))}"
     else:
         command = f"env {' '.join(env_parts)} wine {_quote(str(rph))}"
 

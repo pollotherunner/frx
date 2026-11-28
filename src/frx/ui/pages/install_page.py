@@ -513,7 +513,7 @@ class InstallPage(Page):
         )
         wine_text = (
             "<b>Wine/Lutris</b><br>"
-            f"<code>env WINEPREFIX=\"{prefix}\" WINE=\"{wine}\" "
+            f"<code>env WINEPREFIX=\"{prefix}\" \"{wine}\" "
             f"\"{game}/RAGEPluginHook.exe\"</code>"
         )
         text = (

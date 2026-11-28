@@ -113,7 +113,7 @@ same prefix as the game.
   ```
 - **Wine/Lutris**: run the generated shortcut or:
   ```bash
-  env WINEPREFIX="/path/to/prefix" WINE="/path/to/wine" \
+  env WINEPREFIX="/path/to/prefix" "/path/to/wine" \
     "/path/to/Grand Theft Auto V/RAGEPluginHook.exe"
   ```
 

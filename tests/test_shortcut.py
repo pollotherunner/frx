@@ -43,8 +43,10 @@ def test_shortcut_uses_runner_wine_and_user(tmp_path: Path, monkeypatch) -> None
     text = shortcut.read_text()
     assert "Name=LSPDFR (attach)" in text
     assert "USER=steamuser" in text
-    assert "WINE=" in text
+    assert "WINE=" not in text
     assert "RAGEPluginHook.exe" in text
+    exec_line = next(line for line in text.splitlines() if line.startswith("Exec="))
+    assert exec_line.index(str(_wine(tmp_path))) < exec_line.index("RAGEPluginHook.exe")
     assert manifest.wine_bin
 
 
