@@ -3,16 +3,16 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="FRX installer" width="620">
+  <img src="docs/screenshot.png" alt="FRX setup" width="720">
 </p>
 
 <p align="center">
-  <b>LSPDFR 0.4.9 (Build 9695) installer and uninstaller for GTA V Legacy on Linux.</b>
+  <b>LSPDFR 0.4.9 (Build 9695) installer for GTA V Legacy on Linux.</b>
 </p>
 
-FRX uses the Wine/Proton prefix you already have. It does not install or manage
-Proton/Wine, and it does not create a prefix. Tested with **GE-Proton 11-14** on
-Arch + KDE.
+FRX installs LSPDFR, RAGE Plugin Hook, and the bundled **FRX ScannerFix** into
+an existing Wine/Proton prefix. It does not install or manage Proton/Wine.
+Tested with **GE-Proton 11-14** on Arch + KDE.
 
 ## Download
 
@@ -23,38 +23,31 @@ The AppImage bundles Python, PySide6, winetricks, **FRX ScannerFix**, and
 **Harmony**. You still need:
 
 - **GTA V Legacy** build **3889**
-- An existing Wine/Proton prefix (launch GTA V once first)
-- Your runner's Wine/Proton binary
+- An existing prefix (launch GTA V once first)
+- The same **GE-Proton** binary your runner uses
 - `cabextract` (used by .NET)
-- The official `lspdfr_*_Manual_Install.zip` (not `setup.exe`)
+- The official `lspdfr_*_Manual_Install.zip` (fresh installs only)
+
+## ScannerFix
+
+The bundled plugin fixes LSPDFR's scanner thread leak: it reuses one
+DirectSound device instead of leaking one `wine_dsound_mix` thread per scanner
+sound, which could pile up during long sessions. Harmony is included.
 
 ## Features
 
-- Three-step light flow: setup, Install LSPDFR, then Attach RAGE Plugin Hook.
-  The background crossfades between LSPDFR screenshots; the workflow uses step
-  dots and an uninstall gear.
-- Requires a **GE-Proton** wine binary. A non-GE binary blocks setup; a
-  different GE-Proton version shows a non-blocking warning.
-- Verify opens installable prerequisites (.NET / VC++ / Windows mode) in a
-  popup with an Install button and progress bar, and blocks on remaining
-  issues with a second popup. The background is blurred behind both.
-- Verify also detects an existing FRX/LSPDFR installation and goes straight to
-  the Attach page. The LSPDFR zip is optional once the game is installed.
-- Installer page with a centered **Install LSPDFR** button and progress bar.
-  A successful install moves to the Attach page automatically.
-- Attach page with **Attach RPH**, **Create script…** (save an executable
-  `.sh` anywhere), and **Create shortcut**. The script attaches RPH to a
-  running GTA V.
-- Installs LSPDFR from the manual zip.
-- Bundles and installs **FRX ScannerFix** into `Plugins/LSPDFR/` (LSPDFR plugin
-  + Harmony). The native scanner reuses one DirectSound device instead of
-  leaking one `wine_dsound_mix` thread per scanner sound.
-- Installs **.NET Framework 4.7.2** (fallback 4.8), **VC++ 2010**, and resets
-  the prefix to Windows 10.
+- Three-step light UI: **Verify** → **Install LSPDFR** → **Attach RPH**.
+- Verify detects an existing install and skips straight to Attach; the zip is
+  optional after the first install.
+- Checks .NET, VC++ 2010, and Windows mode, with an Install button for missing
+  prerequisites.
+- Installs LSPDFR, .NET 4.7.2 (fallback 4.8), and VC++ 2010; resets the prefix
+  to Windows 10.
 - Writes `RagePluginHook.ini`, `startup.rphs`, and `commandline.txt`
   (`-nobattleye`).
-- Creates an attach script or `~/LSPDFR (attach).desktop` shortcut.
-- Backups, manifest, safe uninstall, and Doctor.
+- Attach RPH, save an executable attach `.sh` anywhere, or create a desktop
+  shortcut.
+- Manifest, backups, safe uninstall, and Doctor.
 
 ## Paths
 
@@ -65,10 +58,8 @@ The AppImage bundles Python, PySide6, winetricks, **FRX ScannerFix**, and
 | LSPDFR zip | `lspdfr_049_9695_Manual_Install.zip` |
 | Wine/Proton | `~/.config/heroic/tools/proton/GE-Proton-latest/files/bin/wine` |
 
-Point Wine/Proton to the same **GE-Proton** binary your runner uses. FRX
-blocks a non-GE binary and warns (without blocking) on a GE-Proton version
-other than the tested one. System wine may not attach to a game running under
-GE-Proton.
+A non-GE binary blocks setup. Another GE-Proton version shows a warning but
+lets you continue.
 
 ## How to play
 
@@ -76,10 +67,11 @@ GE-Proton.
 
 1. Disable **BattlEye**: Rockstar Games Launcher → **Settings → General**.
 2. Launch GTA V through Heroic and enter **story mode**.
-3. Click **Attach RPH** in FRX or run `~/LSPDFR (attach).desktop`.
+3. Click **Attach RPH**, run the saved script, or run
+   `~/LSPDFR (attach).desktop`.
 
-Do not use the shortcut to start the game. RPH would open the Rockstar Launcher
-without Epic's authentication and it can show **Buy now**.
+Do not start the game from the shortcut or script; RPH would open the Rockstar
+Launcher without Epic's authentication.
 
 ### Steam
 
@@ -104,17 +96,17 @@ Use **story mode only**. Do not enter GTA Online with mods.
 # output: dist/FRX-x86_64.AppImage
 ```
 
-The script uses PyInstaller, downloads `winetricks` into `vendor/` (gitignored),
-and uses `appimagetool`.
+It uses PyInstaller and appimagetool, and downloads winetricks into `vendor/`
+(gitignored).
 
 ## Notes
 
 - LSPDFR/RAGE Plugin Hook do not officially support Linux; Proton/Wine updates
   can break them.
 - GTA V updates may require a newer LSPDFR build.
-- The LSPDFR scanner audio can become inaudible under Proton; this is an open
-  compatibility issue.
-- Tested with GE-Proton 11-14. Other recent builds may work but are not guaranteed.
+- The LSPDFR scanner audio can become inaudible under Proton.
+- Tested with GE-Proton 11-14. Other recent GE builds may work but are not
+  guaranteed.
 
 ## Legal
 
