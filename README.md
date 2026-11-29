@@ -4,8 +4,9 @@
 <p align="center"><b>LSPDFR 0.4.9 (Build 9695) installer for GTA V Legacy on Linux.</b></p>
 
 FRX installs LSPDFR, RAGE Plugin Hook, and **FRX ScannerFix** into an existing
-Wine/Proton prefix. It does not manage Proton/Wine. Tested with GE-Proton
-11-14 on Arch + KDE.
+Wine/Proton prefix. It does not manage Proton/Wine. Tested on Epic/Heroic with
+GE-Proton 11-14 on Arch + KDE. Steam and Lutris use the same attach flow but
+are not tested yet.
 
 ## Download
 
@@ -46,18 +47,15 @@ another GE-Proton version warns but lets you continue.
 
 ## How to play
 
-**Epic / Heroic:** disable BattlEye in the Rockstar Games Launcher, launch GTA V
-through Heroic, enter story mode, then click **Attach RPH** (or run the saved
-script/shortcut). Do not start the game from the script or shortcut; Epic
-authentication would fail.
+1. Disable **BattlEye**: Rockstar Games Launcher → **Settings → General**.
+2. Launch GTA V through your runner (Heroic, Steam, or Lutris) using the same
+   GE-Proton prefix selected in FRX, and enter **story mode**.
+3. Click **Attach RPH**, run the saved `.sh`, or run
+   `~/LSPDFR (attach).desktop`.
 
-**Steam:** add this to GTA V → Properties → Launch Options:
-```bash
-$(echo %command% | sed -r "s/proton waitforexitandrun .*/proton waitforexitandrun/") "$STEAM_COMPAT_INSTALL_PATH/RAGEPluginHook.exe"
-```
-
-**Wine / Lutris:** run `RAGEPluginHook.exe` with `WINEPREFIX` and your wine
-binary after entering story mode. Use story mode only; no GTA Online with mods.
+Start GTA V from your runner, not from the script or shortcut; they only attach
+RPH to a game that is already running. Use story mode only; no GTA Online with
+mods.
 
 ## Build
 
