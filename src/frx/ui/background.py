@@ -1,23 +1,14 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QPointF, Qt, QTimer
-from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QResizeEvent
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QWidget
 
 from ..constants import BACKGROUND_DIR
 
 
 class BackgroundWidget(QWidget):
-    """Full-window LSPDFR photo background with a slow horizontal pan."""
-
-    # Cross the full 16:9 image in 15s. The last 1.5s crossfades to the next
-    # photo while both keep panning, so the motion never stops.
-    _FRAME_MS = 33
-    _PAN_MS = 15000.0
-    _FADE_MS = 1500.0
-    _PAN_STEP = _FRAME_MS / _PAN_MS
-    _FADE_STEP = (_FRAME_MS / 1000.0) / (_FADE_MS / 1000.0)
-    _FADE_PAN = _FADE_MS / _PAN_MS
+    """Full-window LSPDFR photo background with a slow crossfade."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -30,99 +21,63 @@ class BackgroundWidget(QWidget):
                 if not pixmap.isNull():
                     self._pixmaps.append(pixmap)
 
-        self._scaled: list[QPixmap] = []
         self._current = 0
         self._next = 1 if len(self._pixmaps) > 1 else 0
-        self._pan = 0.0
-        self._next_pan = 0.0
         self._fade = 0.0
         self._fading = False
 
-        self._timer = QTimer(self)
-        self._timer.setInterval(self._FRAME_MS)
-        self._timer.timeout.connect(self._tick)
-        if self._pixmaps:
-            self._timer.start()
+        self._slide_timer = QTimer(self)
+        self._slide_timer.setInterval(9000)
+        self._slide_timer.timeout.connect(self._start_fade)
+        if len(self._pixmaps) > 1:
+            self._slide_timer.start()
 
-    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802
-        super().resizeEvent(event)
-        self._rebuild_scaled()
+        self._fade_timer = QTimer(self)
+        self._fade_timer.setInterval(30)
+        self._fade_timer.timeout.connect(self._tick)
 
-    def _rebuild_scaled(self) -> None:
-        if not self._pixmaps or self.width() <= 0 or self.height() <= 0:
-            self._scaled = []
+    def _start_fade(self) -> None:
+        if len(self._pixmaps) < 2:
             return
-        self._scaled = [
-            pixmap.scaled(
-                self.size(),
-                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                Qt.TransformationMode.SmoothTransformation,
-            )
-            for pixmap in self._pixmaps
-        ]
+        self._next = (self._current + 1) % len(self._pixmaps)
+        self._fade = 0.0
+        self._fading = True
+        self._fade_timer.start()
 
     def _tick(self) -> None:
-        if not self._scaled:
-            return
-
-        self._pan = min(1.0, self._pan + self._PAN_STEP)
-        if self._fading:
-            self._fade = min(1.0, self._fade + self._FADE_STEP)
-            self._next_pan = min(1.0, self._next_pan + self._PAN_STEP)
-            if self._fade >= 1.0:
-                self._current = self._next
-                self._pan = self._next_pan
-                self._next = (self._current + 1) % len(self._scaled)
-                self._next_pan = 0.0
-                self._fade = 0.0
-                self._fading = False
-        elif self._pan >= 1.0 - self._FADE_PAN and len(self._scaled) > 1:
-            self._next = (self._current + 1) % len(self._scaled)
-            self._next_pan = 0.0
-            self._fade = 0.0
-            self._fading = True
+        self._fade = min(1.0, self._fade + 0.035)
+        if self._fade >= 1.0:
+            self._current = self._next
+            self._fading = False
+            self._fade_timer.stop()
         self.update()
 
     def paintEvent(self, event) -> None:  # noqa: N802
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-        if not self._scaled:
-            painter.fillRect(self.rect(), QColor("#EEF3F8"))
+        rect = self.rect()
+        if not self._pixmaps:
+            painter.fillRect(rect, QColor("#EEF3F8"))
             return
 
-        self._draw(painter, self._scaled[self._current], self._pan, 1.0)
+        self._draw(painter, self._pixmaps[self._current], 1.0, rect)
         if self._fading and self._next != self._current:
-            self._draw(
-                painter,
-                self._scaled[self._next],
-                self._next_pan,
-                self._fade,
-            )
+            self._draw(painter, self._pixmaps[self._next], self._fade, rect)
 
-    @staticmethod
-    def _x_offset(pan: float, image_width: int, viewport_width: int) -> int:
-        overflow = image_width - viewport_width
-        if overflow > 0:
-            pan = max(0.0, min(1.0, pan))
-            return -round(overflow * pan)
-        return (viewport_width - image_width) // 2
-
-    def _draw(
-        self,
-        painter: QPainter,
-        pixmap: QPixmap,
-        pan: float,
-        opacity: float,
-    ) -> None:
+    def _draw(self, painter: QPainter, pixmap: QPixmap, opacity: float, rect) -> None:
         painter.setOpacity(opacity)
-        rect = self.rect()
-        x = self._x_offset(pan, pixmap.width(), rect.width())
-        y = (rect.height() - pixmap.height()) // 2
-        painter.drawPixmap(x, y, pixmap)
+        scaled = pixmap.scaled(
+            rect.size(),
+            Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        x = (rect.width() - scaled.width()) // 2
+        y = (rect.height() - scaled.height()) // 2
+        painter.drawPixmap(x, y, scaled)
 
 
 class StepDots(QWidget):
-    """Small two-step progress indicator at the bottom of the window."""
+    """Small step progress indicator at the bottom of the window."""
 
     def __init__(self, count: int = 2, parent: QWidget | None = None) -> None:
         super().__init__(parent)

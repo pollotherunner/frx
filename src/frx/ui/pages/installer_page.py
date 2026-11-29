@@ -1,10 +1,7 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QHBoxLayout,
     QLabel,
     QMessageBox,
     QProgressBar,
@@ -12,13 +9,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...core.attach import attach_rph
-from ...core.errors import OperationError
-from ...core.manifest import load_manifest
 from ...core.models import InstallReport
 from ...core.payload import install_package
 from ...core.processes import game_processes
-from ...core.shortcut import create_shortcut
 from ..tasks import TaskController
 from ..widgets import Card, LogoLabel, button
 from .setup_page import SetupResult
@@ -26,6 +19,7 @@ from .setup_page import SetupResult
 
 class InstallerPage(QWidget):
     busy_changed = Signal(bool)
+    installed = Signal(object)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -83,29 +77,6 @@ class InstallerPage(QWidget):
         self.status.setWordWrap(True)
         card.layout.addWidget(self.status)
 
-        self.success = QWidget()
-        success_layout = QVBoxLayout(self.success)
-        success_layout.setContentsMargins(0, 4, 0, 0)
-        success_layout.setSpacing(8)
-        self.success_label = QLabel("")
-        self.success_label.setObjectName("Muted")
-        self.success_label.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-        self.success_label.setWordWrap(True)
-        success_layout.addWidget(self.success_label)
-        actions = QHBoxLayout()
-        actions.setSpacing(8)
-        self.attach_btn = button("Attach RPH", "primary")
-        self.shortcut_btn = button("Create shortcut in Home", "secondary")
-        self.attach_btn.clicked.connect(self._attach_rph)
-        self.shortcut_btn.clicked.connect(self._create_shortcut)
-        actions.addStretch(1)
-        actions.addWidget(self.attach_btn)
-        actions.addWidget(self.shortcut_btn)
-        actions.addStretch(1)
-        success_layout.addLayout(actions)
-        self.success.setVisible(False)
-        card.layout.addWidget(self.success)
-
         body.addWidget(card)
         body.addStretch(1)
 
@@ -123,14 +94,11 @@ class InstallerPage(QWidget):
         self.result = result
         self.last_report = None
         self._busy = False
-        self.success.setVisible(False)
         self.progress.setVisible(False)
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
         self.install_btn.setText("Install LSPDFR")
         self.install_btn.setEnabled(True)
-        self.attach_btn.setEnabled(True)
-        self.shortcut_btn.setEnabled(True)
         game = result.game
         package = result.package
         self.summary.setText(
@@ -157,7 +125,6 @@ class InstallerPage(QWidget):
             )
             return
         self._set_busy(True)
-        self.success.setVisible(False)
         self.progress.setVisible(True)
         self.progress.setRange(0, 0)
         self.progress.setValue(0)
@@ -185,8 +152,6 @@ class InstallerPage(QWidget):
     def _set_busy(self, busy: bool) -> None:
         self._busy = busy
         self.install_btn.setEnabled(not busy)
-        self.attach_btn.setEnabled(not busy)
-        self.shortcut_btn.setEnabled(not busy)
         self.busy_changed.emit(busy)
 
     def _on_log(self, text: str) -> None:
@@ -214,13 +179,7 @@ class InstallerPage(QWidget):
         self.status.style().polish(self.status)
         self.install_btn.setText("Installed")
         self.install_btn.setEnabled(False)
-        self.success.setVisible(True)
-        self.success_label.setText(
-            f"LSPDFR {result.manifest.package_version or '?'} installed. "
-            f"{result.installed} files copied, FRX ScannerFix included in "
-            "Plugins/LSPDFR.\n"
-            "Launch GTA V through Heroic/Steam, enter story mode, then Attach RPH."
-        )
+        self.installed.emit(result)
 
     def _on_failed(self, message: str, trace: str) -> None:
         self._set_busy(False)
@@ -230,47 +189,3 @@ class InstallerPage(QWidget):
         self.status.style().unpolish(self.status)
         self.status.style().polish(self.status)
         QMessageBox.critical(self, "Installation failed", message[:3000])
-
-    # --------------------------------------------------------------- after
-    def _attach_rph(self) -> None:
-        if self.result is None:
-            return
-        try:
-            pid = attach_rph(
-                Path(self.result.game_dir),
-                Path(self.result.prefix_dir),
-                self.result.wine,
-            )
-        except (OperationError, OSError) as exc:
-            QMessageBox.warning(self, "Attach RPH", str(exc))
-            return
-        QMessageBox.information(
-            self,
-            "Attach RPH",
-            f"RAGE Plugin Hook started (PID {pid}). Switch to GTA V; the game may "
-            "freeze for a few seconds while LSPDFR loads.",
-        )
-
-    def _create_shortcut(self) -> None:
-        if self.result is None:
-            return
-        manifest = load_manifest(self.result.game_dir)
-        if manifest is None:
-            QMessageBox.warning(
-                self,
-                "Shortcut",
-                "No FRX installation was found for this game folder.",
-            )
-            return
-        try:
-            shortcut = create_shortcut(manifest, self.result.wine)
-        except (OperationError, OSError) as exc:
-            QMessageBox.critical(self, "Shortcut", str(exc))
-            return
-        QMessageBox.information(
-            self,
-            "Shortcut created",
-            f"Created the shortcut at:\n{shortcut}\n\n"
-            "Launch GTA V through Heroic/Steam, enter story mode, then run the "
-            "shortcut. It attaches RAGE Plugin Hook to the running game.",
-        )

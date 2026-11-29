@@ -30,16 +30,21 @@ The AppImage bundles Python, PySide6, winetricks, **FRX ScannerFix**, and
 
 ## Features
 
-- Two-step light setup: the **LSPDFR Linux** logo, four path fields, Verify,
-  then the Install LSPDFR page. The background slowly pans each LSPDFR
-  screenshot horizontally and crossfades between them; the setup uses step
+- Three-step light flow: setup, Install LSPDFR, then Attach RAGE Plugin Hook.
+  The background crossfades between LSPDFR screenshots; the workflow uses step
   dots and an uninstall gear.
 - Requires a **GE-Proton** wine binary. A non-GE binary blocks setup; a
   different GE-Proton version shows a non-blocking warning.
 - Verify opens installable prerequisites (.NET / VC++ / Windows mode) in a
   popup with an Install button and progress bar, and blocks on remaining
   issues with a second popup. The background is blurred behind both.
+- Verify also detects an existing FRX/LSPDFR installation and goes straight to
+  the Attach page. The LSPDFR zip is optional once the game is installed.
 - Installer page with a centered **Install LSPDFR** button and progress bar.
+  A successful install moves to the Attach page automatically.
+- Attach page with **Attach RPH**, **Create script…** (save an executable
+  `.sh` anywhere), and **Create shortcut**. The script attaches RPH to a
+  running GTA V.
 - Installs LSPDFR from the manual zip.
 - Bundles and installs **FRX ScannerFix** into `Plugins/LSPDFR/` (LSPDFR plugin
   + Harmony). The native scanner reuses one DirectSound device instead of
@@ -48,7 +53,7 @@ The AppImage bundles Python, PySide6, winetricks, **FRX ScannerFix**, and
   the prefix to Windows 10.
 - Writes `RagePluginHook.ini`, `startup.rphs`, and `commandline.txt`
   (`-nobattleye`).
-- **Attach RPH** button and `~/LSPDFR (attach).desktop` shortcut.
+- Creates an attach script or `~/LSPDFR (attach).desktop` shortcut.
 - Backups, manifest, safe uninstall, and Doctor.
 
 ## Paths

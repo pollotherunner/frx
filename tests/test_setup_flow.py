@@ -56,7 +56,13 @@ def _page():
     return page
 
 
-def _run_verify(page, monkeypatch, proton: CheckResult):
+def _run_verify(
+    page,
+    monkeypatch,
+    proton: CheckResult,
+    installed: bool = False,
+    extra: tuple[CheckResult, ...] = (),
+):
     calls: list[tuple[str, list[CheckResult]]] = []
 
     def fake_dialog(name: str):
@@ -72,7 +78,16 @@ def _run_verify(page, monkeypatch, proton: CheckResult):
 
     monkeypatch.setattr(
         "frx.ui.pages.setup_page.inspect_inputs",
-        lambda *args, **kwargs: (GAME, PREFIX, PACKAGE, [*BASE_CHECKS, proton]),
+        lambda *args, **kwargs: (
+            GAME,
+            PREFIX,
+            PACKAGE,
+            [*BASE_CHECKS, proton, *extra],
+        ),
+    )
+    monkeypatch.setattr(
+        "frx.ui.pages.setup_page.load_installed_manifest",
+        lambda path: object() if installed else None,
     )
     for name in ("IssuesDialog", "NoticeDialog", "PrereqDialog"):
         monkeypatch.setattr(f"frx.ui.pages.setup_page.{name}", fake_dialog(name))
@@ -115,3 +130,39 @@ def test_tested_ge_proton_has_no_popup(monkeypatch) -> None:
     assert verify is True
     assert page.is_ready is True
     assert calls == []
+
+
+def test_installed_install_skips_zip_requirement(monkeypatch) -> None:
+    page = _page()
+    page.zip.set_value("")
+    proton = CheckResult("proton", "Proton GE", "GE-Proton11-14.", "ok")
+    zip_missing = CheckResult(
+        "zip", "LSPDFR package", "The .zip file does not exist.", "error"
+    )
+
+    verify, calls = _run_verify(
+        page,
+        monkeypatch,
+        proton,
+        installed=True,
+        extra=(zip_missing,),
+    )
+
+    assert verify is True
+    assert page.is_ready is True
+    assert page.last_result is not None
+    assert page.last_result.installed is True
+    assert calls == []
+
+
+def test_missing_zip_blocks_fresh_install(monkeypatch) -> None:
+    page = _page()
+    page.zip.set_value("")
+    proton = CheckResult("proton", "Proton GE", "GE-Proton11-14.", "ok")
+
+    verify, calls = _run_verify(page, monkeypatch, proton)
+
+    assert verify is False
+    assert calls[0][0] == "IssuesDialog"
+    assert [check.key for check in calls[0][1]] == ["paths"]
+    assert "LSPDFR zip" in calls[0][1][0].detail

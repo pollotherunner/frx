@@ -8,6 +8,7 @@ from PySide6.QtCore import QSettings, Qt, Signal
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from ...core.doctor import inspect_inputs
+from ...core.manifest import load_installed_manifest
 from ...core.models import CheckResult, GameInfo, PackageInfo, PrefixInfo
 from ..dialogs import IssuesDialog, NoticeDialog, PrereqDialog
 from ..widgets import Card, LogoLabel, PathField, button
@@ -21,6 +22,7 @@ class SetupResult:
     game_dir: Path
     prefix_dir: Path
     wine: str | None
+    installed: bool = False
 
 
 _INSTALLABLE_KEYS = {"dotnet", "vcrun", "winver"}
@@ -36,17 +38,30 @@ _BLOCKING_WARN_KEYS = {
 }
 
 
+def required_paths_message(items: list[str]) -> str:
+    if len(items) == 1:
+        return f"Fill in {items[0]}."
+    if len(items) == 2:
+        return f"Fill in {items[0]} and {items[1]}."
+    return f"Fill in {', '.join(items[:-1])}, and {items[-1]}."
+
+
 def blocking_checks(
-    checks: list[CheckResult], include_installable: bool = False
+    checks: list[CheckResult],
+    include_installable: bool = False,
+    ignore_zip: bool = False,
 ) -> list[CheckResult]:
     """Only errors and blocking warnings; never okay/info rows.
 
     Installable warnings are handled by PrereqDialog and do not block by
     themselves. If an install attempt already ran, include any that are still
-    missing so the IssuesDialog can show them once.
+    missing so the IssuesDialog can show them once. When LSPDFR is already
+    installed, the package zip is no longer needed to reach the attach page.
     """
     blocking: list[CheckResult] = []
     for check in checks:
+        if ignore_zip and check.key in {"zip", "zip_warn"}:
+            continue
         if check.key in _INSTALLABLE_KEYS:
             if include_installable and check.status in ("warn", "error"):
                 blocking.append(check)
@@ -170,6 +185,13 @@ class SetupPage(QWidget):
             self._set_status("Paths changed. Click Verify again.")
         self.changed.emit()
 
+    def invalidate(self, message: str = "") -> None:
+        self._ready = False
+        self.last_result = None
+        if message:
+            self._set_status(message, "warn")
+        self.changed.emit()
+
     # -------------------------------------------------------------- status
     def _set_status(self, text: str, tone: str = "") -> None:
         self.status.setText(text)
@@ -200,23 +222,27 @@ class SetupPage(QWidget):
         if self._busy:
             return False
         self._persist()
-        if not self.game.value() or not self.prefix.value() or not self.zip.value():
+        game_value = self.game.value()
+        prefix_value = self.prefix.value()
+        zip_value = self.zip.value()
+        installed = bool(
+            game_value and load_installed_manifest(Path(game_value)) is not None
+        )
+
+        missing: list[str] = []
+        if not game_value:
+            missing.append("the GTA V folder")
+        if not prefix_value:
+            missing.append("the Wine/Proton prefix")
+        if not zip_value and not installed:
+            missing.append("the LSPDFR zip")
+        if missing:
             self._ready = False
-            self._set_status(
-                "Fill in the GTA V folder, the prefix, and the LSPDFR zip.",
-                "error",
-            )
+            message = required_paths_message(missing)
+            self._set_status(message, "error")
             IssuesDialog(
                 self.window(),
-                [
-                    CheckResult(
-                        "paths",
-                        "Required paths",
-                        "Fill in the GTA V folder, the Wine/Proton prefix, and "
-                        "the LSPDFR zip.",
-                        "error",
-                    )
-                ],
+                [CheckResult("paths", "Required paths", message, "error")],
             ).exec()
             return False
 
@@ -253,7 +279,9 @@ class SetupPage(QWidget):
             self.prefix_info = prefix
             self.package_info = package
 
-        blocking = self._blocking(checks, include_installable=attempted)
+        blocking = self._blocking(
+            checks, include_installable=attempted, ignore_zip=installed
+        )
         if blocking:
             self._ready = False
             self._set_status(
@@ -278,8 +306,12 @@ class SetupPage(QWidget):
             game_dir=Path(self.game.value()),
             prefix_dir=Path(self.prefix.value()),
             wine=self.wine.value() or None,
+            installed=installed,
         )
-        self._set_status("Everything is ready.", "ok")
+        self._set_status(
+            "LSPDFR is already installed." if installed else "Everything is ready.",
+            "ok",
+        )
         self.ready.emit(self.last_result)
         return True
 
@@ -320,6 +352,9 @@ class SetupPage(QWidget):
         return items
 
     def _blocking(
-        self, checks: list[CheckResult], include_installable: bool = False
+        self,
+        checks: list[CheckResult],
+        include_installable: bool = False,
+        ignore_zip: bool = False,
     ) -> list[CheckResult]:
-        return blocking_checks(checks, include_installable)
+        return blocking_checks(checks, include_installable, ignore_zip)

@@ -45,6 +45,19 @@ def load_manifest(game_dir: Path) -> Manifest | None:
     return None
 
 
+def load_installed_manifest(game_dir: Path) -> Manifest | None:
+    """Return the manifest only when the core installed files are present."""
+    manifest = load_manifest(game_dir)
+    if manifest is None:
+        return None
+    root = Path(game_dir).expanduser()
+    if not (root / "RAGEPluginHook.exe").is_file():
+        return None
+    if not (root / "Plugins" / "LSPD First Response.dll").is_file():
+        return None
+    return manifest
+
+
 def list_manifests() -> list[Manifest]:
     found: list[Manifest] = []
     if not manifests_dir().is_dir():
